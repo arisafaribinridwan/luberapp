@@ -58,7 +58,7 @@ const menuItems = computed<MenuItem[]>(() => [
     label: 'Transaksi',
     to: '/transactions',
     icon: 'i-lucide-wallet-cards',
-    tone: 'in',
+    tone: 'brand',
     visible: hasRole('pengurus', 'admin')
   },
   {
@@ -94,10 +94,10 @@ const menuItems = computed<MenuItem[]>(() => [
     visible: isAdmin.value
   },
   {
-    id: 'security',
-    label: 'Keamanan',
-    to: '/security',
-    icon: 'i-lucide-shield-check',
+    id: 'profile',
+    label: 'Profile',
+    to: '/profile',
+    icon: 'i-lucide-user',
     tone: 'brand',
     visible: true
   }
@@ -131,7 +131,7 @@ const menuToneClasses = (tone: MenuItem['tone']) => ({
             {{ userInitials }}
           </div>
           <div class="min-w-0 leading-[1.2]">
-            <p class="m-0 max-w-40 truncate text-sm font-bold">
+            <p class="m-0 max-w-40 truncate font-bold">
               {{ user?.name || 'Sahabat Luber' }}
             </p>
             <p class="m-0 mt-0.5 truncate text-[0.6875rem] font-semibold text-[#dfe5fc]">
@@ -142,7 +142,7 @@ const menuToneClasses = (tone: MenuItem['tone']) => ({
 
         <button
           type="button"
-          class="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-[0.8125rem] font-bold text-white shadow-[0_12px_30px_rgb(14_20_64/12%)] backdrop-blur-[14px] transition-[background-color,transform,opacity] duration-150 hover:bg-white/20 active:scale-[0.96] disabled:cursor-wait disabled:opacity-[0.65] motion-reduce:transition-none max-[365px]:px-3"
+          class="inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-[0.8125rem] font-medium text-white shadow-[0_12px_30px_rgb(14_20_64/12%)] backdrop-blur-[14px] transition-[background-color,transform,opacity] duration-150 hover:bg-white/20 active:scale-[0.96] disabled:cursor-wait disabled:opacity-[0.65] motion-reduce:transition-none max-[365px]:px-3"
           :disabled="signOutStatus === 'pending'"
           @click="signOut()"
         >
@@ -172,11 +172,10 @@ const menuToneClasses = (tone: MenuItem['tone']) => ({
         <div class="mb-5 flex items-baseline justify-between gap-4">
           <h2
             id="menu-title"
-            class="m-0 text-base font-extrabold "
+            class="m-0 text-base font-bold leading-[1.2]"
           >
             Menu utama
           </h2>
-          <span class="text-[0.6875rem] font-semibold ">Pilih layanan</span>
         </div>
 
         <nav
@@ -199,7 +198,7 @@ const menuToneClasses = (tone: MenuItem['tone']) => ({
                 aria-hidden="true"
               />
             </span>
-            <span class="max-w-21 text-center text-[0.6875rem] font-bold leading-[1.15]">{{ item.label }}</span>
+            <span class="max-w-21 text-center text-[0.6875rem] font-medium leading-[1.15]">{{ item.label }}</span>
           </NuxtLink>
         </nav>
 

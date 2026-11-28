@@ -13,7 +13,7 @@ definePageMeta({ layout: false })
           Assalamu’alaikum
         </h1>
         <p class="mt-3 leading-6 text-[#737B86]">
-          Senang berjumpa lagi. Kamu dapat melanjutkan login untuk memeriksa keuanganmu.
+          Senang berjumpa lagi. Kamu dapat melanjutkan login untuk memeriksa keuangan komunitas.
         </p>
       </header>
 

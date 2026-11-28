@@ -7,7 +7,7 @@
 
 body {
   background-color: var(--ui-bg);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -30,7 +30,7 @@ body {
 }
 
 @theme static {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Poppins', system-ui, -apple-system, sans-serif;
 
   /* Brand Color: #2A41CB (Luber Royal Blue) */
   --color-brand-50: #EEF2FF;

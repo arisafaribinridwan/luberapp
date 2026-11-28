@@ -49,7 +49,7 @@ const isExpired = computed(() => route.query.expired === '1' || route.query.expi
     <div class="relative z-10 flex w-full max-w-sm flex-col items-center gap-3.5">
       <NuxtLink
         to="/login"
-        class="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#2A41CB] px-6 text-sm font-semibold text-white shadow-md shadow-[#2A41CB]/25 transition-all duration-200 hover:bg-[#2439B5] hover:shadow-lg hover:shadow-[#2A41CB]/35 active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#2A41CB]"
+        class="flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-[#2A41CB] px-6 font-medium text-white shadow-md shadow-[#2A41CB]/25 transition-all duration-200 hover:bg-[#2439B5] hover:shadow-lg hover:shadow-[#2A41CB]/35 active:scale-[0.98] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#2A41CB]"
       >
         <span>Get Started</span>
         <UIcon

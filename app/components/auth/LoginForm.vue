@@ -73,7 +73,7 @@ async function submit() {
     </div>
     <button
       type="submit"
-      class="mt-12 flex min-h-12 items-center justify-center rounded-lg bg-[#2A41CB] px-4 text-sm font-semibold text-white hover:bg-[#2439B5] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#12192F] disabled:opacity-50"
+      class="mt-12 flex min-h-12 items-center justify-center rounded-lg bg-[#2A41CB] px-4 font-medium text-white hover:bg-[#2439B5] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#12192F] disabled:opacity-50"
       :disabled="pending"
     >
       {{ pending ? 'Memproses...' : 'Login' }}

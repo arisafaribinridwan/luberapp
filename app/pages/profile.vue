@@ -1,12 +1,12 @@
 <script setup lang="ts">
-useSeoMeta({ title: 'Keamanan Akun | Luber' })
+useSeoMeta({ title: 'Profile | Luber' })
 
 definePageMeta({
   layout: {
     name: 'default',
     props: {
-      title: 'Keamanan Akun',
-      subtitle: 'Autentikasi dua langkah & kredensial',
+      title: 'Profile',
+      subtitle: 'Informasi pribadi',
       backTo: '/',
       backLabel: 'Kembali ke Beranda'
     }
