@@ -19,7 +19,7 @@ export default defineServerAuth({
     disableSignUp: true
   },
   session: {
-    expiresIn: 60 * 60 * 8,
+    expiresIn: 60 * 60, // 1 jam
     updateAge: 60 * 5,
     // Menghindari query sesi+user ke DB di setiap request. Konsekuensi: ban/ubah role
     // baru berlaku maksimal setelah maxAge (di sini 1 menit). Sesuaikan kebutuhan.

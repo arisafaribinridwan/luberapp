@@ -69,8 +69,8 @@ function isNavActive(item: { to: string, exact: boolean }) {
     <header class="sticky top-0 z-30 bg-[#2A41CB] flex items-center justify-between px-5 pt-5 py-3 backdrop-blur-md">
       <div class="flex items-center gap-3">
         <NuxtLink
-          to="/"
-          aria-label="Kembali ke menu utama"
+          :to="props.backTo"
+          :aria-label="props.backLabel"
           class="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20 active:scale-95"
         >
           <UIcon
