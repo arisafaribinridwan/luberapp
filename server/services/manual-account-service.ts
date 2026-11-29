@@ -21,7 +21,7 @@ const updateSchema = baseSchema.omit({ id: true }).partial()
 type ManualAccountInput = z.infer<typeof baseSchema>
 type ManualAccountUpdate = z.infer<typeof updateSchema>
 
-function validationError(error: ZodError) {
+function validationError(error: ZodError): never {
   const issue = error.issues[0]
   throw createError({ statusCode: 400, statusMessage: `${issue?.path.join('.') || 'data'}: ${issue?.message ?? 'tidak valid'}` })
 }
@@ -49,7 +49,9 @@ export function normalizeManualAccountUpdate(input: unknown): ManualAccountUpdat
 export async function createManualAccount(input: unknown, actorId: string) {
   const normalized = normalizeManualAccount(input)
   try {
-    return await insertManualAccount({ ...normalized, createdById: actorId })
+    const row = await insertManualAccount({ ...normalized, createdById: actorId })
+    if (!row) throw createError({ statusCode: 500, statusMessage: 'Rekening gagal dibuat' })
+    return row
   } catch (error) {
     uniqueError(error)
     throw error

@@ -46,9 +46,9 @@ const navItems = computed(() => {
   }
 
   items.push({
-    to: '/security',
-    label: 'Keamanan',
-    icon: 'i-lucide-shield-check',
+    to: '/profile',
+    label: 'Profile',
+    icon: 'i-lucide-user',
     exact: false
   })
 
