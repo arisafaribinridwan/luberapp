@@ -35,7 +35,7 @@ const createUserSchema = z.object({
   role: z.enum(['admin', 'pengurus', 'member'], { message: 'Pilih tipe anggota.' }),
   password: z.string().min(8, 'Password minimal 8 karakter.')
 })
-const editUserSchema = createUserSchema.pick({ name: true, phone: true, role: true })
+const editUserSchema = createUserSchema.pick({ name: true, email: true, phone: true, role: true })
 const userSchema = computed(() => editing.value ? editUserSchema : createUserSchema)
 type UserForm = z.infer<typeof createUserSchema>
 const roleOptions = [

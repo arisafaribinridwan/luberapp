@@ -47,7 +47,7 @@ export async function findManualAccountIdsByPrefix(prefix: string) {
 export async function insertManualAccount(input: {
   id: string
   name: string
-  accountNumber?: string | null
+  accountNumber: string
   holderName: string
   createdById: string
 }) {
@@ -57,7 +57,7 @@ export async function insertManualAccount(input: {
 
 export async function updateManualAccount(id: string, input: {
   name?: string
-  accountNumber?: string | null
+  accountNumber?: string
   holderName?: string
   status?: ManualAccountStatus
   updatedById: string
