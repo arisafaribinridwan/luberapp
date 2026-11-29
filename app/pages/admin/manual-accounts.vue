@@ -30,7 +30,7 @@ const deleteTarget = shallowRef<ManualAccountDto | null>(null)
 const actionDrawerOpen = shallowRef(false)
 const formOpen = shallowRef(false)
 const editing = shallowRef<ManualAccountDto | null>(null)
-const form = reactive({ id: '', name: '', holderName: '', accountNumber: '' })
+const form = reactive({ name: '', holderName: '', accountNumber: '' })
 
 const filters = [
   { key: 'ALL' as const, label: 'Semua' },
@@ -73,13 +73,13 @@ function setFilter(next: 'ALL' | ManualAccountStatus) {
 }
 function openCreate() {
   editing.value = null
-  Object.assign(form, { id: '', name: '', holderName: '', accountNumber: '' })
+  Object.assign(form, { name: '', holderName: '', accountNumber: '' })
   formError.value = ''
   formOpen.value = true
 }
 function openEdit(account: ManualAccountDto) {
   editing.value = account
-  Object.assign(form, { id: account.id, name: account.name, holderName: account.holderName, accountNumber: account.accountNumber ?? '' })
+  Object.assign(form, { name: account.name, holderName: account.holderName, accountNumber: account.accountNumber ?? '' })
   formError.value = ''
   actionDrawerOpen.value = false
   formOpen.value = true
@@ -106,17 +106,13 @@ function showNotice(message: string) {
 async function saveAccount() {
   if (saving.value) return
   formError.value = ''
-  if (!editing.value && !form.id.trim()) {
-    formError.value = 'Kode rekening wajib diisi.'
-    return
-  }
   if (!form.name.trim() || !form.holderName.trim()) {
     formError.value = 'Nama rekening dan pemilik wajib diisi.'
     return
   }
   saving.value = true
   try {
-    const body = { name: form.name, holderName: form.holderName, accountNumber: form.accountNumber || null, ...(editing.value ? {} : { id: form.id }) }
+    const body = { name: form.name, holderName: form.holderName, accountNumber: form.accountNumber }
     await $fetch(editing.value ? `/api/admin/manual-accounts/${encodeURIComponent(editing.value.id)}` : '/api/admin/manual-accounts', {
       method: editing.value ? 'PATCH' : 'POST',
       body
@@ -440,17 +436,6 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
             :description="formError"
           />
           <UFormField
-            v-if="!editing"
-            label="Kode rekening"
-            required
-          >
-            <UInput
-              v-model="form.id"
-              placeholder="contoh: bca-bendahara"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
             label="Nama rekening"
             required
           >
@@ -470,10 +455,13 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
               class="w-full"
             />
           </UFormField>
-          <UFormField label="Nomor rekening">
+          <UFormField
+            label="Nomor rekening"
+            required
+          >
             <UInput
               v-model="form.accountNumber"
-              placeholder="Opsional"
+              placeholder="Nomor rekening"
               class="w-full"
             />
           </UFormField>

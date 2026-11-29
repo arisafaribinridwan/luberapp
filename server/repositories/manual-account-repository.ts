@@ -38,6 +38,12 @@ export async function findManualAccountById(id: string) {
   return row
 }
 
+export async function findManualAccountIdsByPrefix(prefix: string) {
+  return db.select({ id: manualAccount.id })
+    .from(manualAccount)
+    .where(sql`${manualAccount.id} LIKE ${`${prefix}%`}`)
+}
+
 export async function insertManualAccount(input: {
   id: string
   name: string
