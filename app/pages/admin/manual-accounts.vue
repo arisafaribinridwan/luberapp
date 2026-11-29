@@ -413,12 +413,15 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
       </template>
     </UDrawer>
 
-    <UModal
+    <UDrawer
       :open="formOpen"
-      :ui="{ content: 'max-w-md rounded-3xl' }"
+      direction="bottom"
+      :handle="false"
+      :overlay="true"
+      :ui="{ content: 'mx-auto w-full max-w-md rounded-t-[32px] bg-white' }"
       @update:open="formOpen = $event"
     >
-      <template #content>
+      <template #body>
         <form
           class="space-y-4 p-6"
           @submit.prevent="saveAccount"
@@ -496,7 +499,7 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
           </div>
         </form>
       </template>
-    </UModal>
+    </UDrawer>
 
     <UModal
       :open="!!statusTarget"
