@@ -5,18 +5,18 @@ import {
   countManualAccountTransactions,
   deleteManualAccount,
   insertManualAccount,
+  findManualAccountIdsByPrefix,
   updateManualAccount
 } from '../repositories/manual-account-repository'
 
 const baseSchema = z.object({
-  id: z.string().trim().min(2, 'Kode rekening wajib diisi').max(80),
   name: z.string().trim().min(2, 'Nama rekening wajib diisi').max(120),
-  accountNumber: z.string().trim().max(80).optional().nullable().transform(value => value || null),
+  accountNumber: z.string().trim().min(1, 'Nomor rekening wajib diisi').max(80),
   holderName: z.string().trim().min(2, 'Pemilik rekening wajib diisi').max(120),
   status: z.enum(MANUAL_ACCOUNT_STATUSES).optional()
 })
 
-const updateSchema = baseSchema.omit({ id: true }).partial()
+const updateSchema = baseSchema.partial()
 
 type ManualAccountInput = z.infer<typeof baseSchema>
 type ManualAccountUpdate = z.infer<typeof updateSchema>
@@ -49,7 +49,14 @@ export function normalizeManualAccountUpdate(input: unknown): ManualAccountUpdat
 export async function createManualAccount(input: unknown, actorId: string) {
   const normalized = normalizeManualAccount(input)
   try {
-    const row = await insertManualAccount({ ...normalized, createdById: actorId })
+    const prefix = 'REK-LUBER-'
+    const existing = await findManualAccountIdsByPrefix(prefix)
+    const nextNumber = existing.reduce((max, item) => {
+      const value = Number(item.id.slice(prefix.length))
+      return Number.isInteger(value) ? Math.max(max, value) : max
+    }, 0) + 1
+    const id = `${prefix}${String(nextNumber).padStart(2, '0')}`
+    const row = await insertManualAccount({ ...normalized, id, createdById: actorId })
     if (!row) throw createError({ statusCode: 500, statusMessage: 'Rekening gagal dibuat' })
     return row
   } catch (error) {

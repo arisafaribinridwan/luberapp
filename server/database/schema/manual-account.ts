@@ -8,7 +8,7 @@ export const manualAccount = sqliteTable(
   {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
-    accountNumber: text('account_number'),
+    accountNumber: text('account_number').notNull(),
     holderName: text('holder_name').notNull(),
     status: text('status').$type<ManualAccountStatus>().default('ACTIVE').notNull(),
     createdById: text('created_by_id').references(() => user.id, { onDelete: 'set null' }),

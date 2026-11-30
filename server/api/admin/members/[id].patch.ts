@@ -21,15 +21,17 @@ export default defineEventHandler(async (event) => {
   const updated = await editMember(id, body)
   if (!updated) throw createError({ statusCode: 500, statusMessage: 'Anggota gagal diperbarui' })
   const [authUser] = updated.userId
-    ? await db.select({ name: user.name, role: user.role, image: user.image }).from(user).where(eq(user.id, updated.userId)).limit(1)
+    ? await db.select({ name: user.name, email: user.email, role: user.role, image: user.image }).from(user).where(eq(user.id, updated.userId)).limit(1)
     : []
   const nameChanged = typeof body?.name === 'string' && body.name !== authUser?.name
+  const emailChanged = typeof body?.email === 'string' && body.email.trim().toLowerCase() !== authUser?.email
   const roleChanged = validRole !== undefined && validRole !== authUser?.role
   const imageChanged = image !== undefined && image !== authUser?.image
-  if (updated.userId && (nameChanged || roleChanged || imageChanged)) {
+  if (updated.userId && (nameChanged || emailChanged || roleChanged || imageChanged)) {
     const auth = serverAuth(event)
-    const authData: { name?: string, role?: typeof USER_ROLES[number], image?: string | null } = {}
+    const authData: { name?: string, email?: string, role?: typeof USER_ROLES[number], image?: string | null } = {}
     if (nameChanged) authData.name = body.name
+    if (emailChanged) authData.email = body.email.trim().toLowerCase()
     if (roleChanged) authData.role = validRole
     if (imageChanged) authData.image = image
     await auth.api.adminUpdateUser({ body: { userId: updated.userId, data: authData }, headers })
