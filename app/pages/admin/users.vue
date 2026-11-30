@@ -2,7 +2,17 @@
 import type { MemberDto, MemberListResponse } from '~~/shared/types/member'
 import type { MemberStatus } from '~~/server/database/schema/constants'
 
-definePageMeta({ layout: false })
+definePageMeta({
+  layout: {
+    name: 'default',
+    props: {
+      title: 'Pengguna',
+      subtitle: 'Kelola pengguna aplikasi Luber',
+      backTo: '/',
+      backLabel: 'Kembali ke menu utama'
+    }
+  }
+})
 
 const LIMIT = 25
 const SEARCH_DEBOUNCE_MS = 300
@@ -47,7 +57,6 @@ const isRefreshing = computed(() => status.value === 'pending')
 const showSkeleton = computed(() => isRefreshing.value && members.value.length === 0)
 const hasPrev = computed(() => page.value > 1)
 const hasNext = computed(() => page.value < totalPages.value)
-const subtitle = computed(() => `${total.value} anggota terdaftar`)
 const loadError = computed(() => {
   if (!error.value) return ''
   const code = error.value.status
@@ -161,41 +170,31 @@ useSeoMeta({ title: 'Kelola Pengguna | Luber' })
 </script>
 
 <template>
-  <main class="relative flex min-h-full w-full flex-col overflow-hidden bg-[#EFF2FE] text-slate-800 sm:rounded-[40px] sm:border sm:border-white/10 sm:shadow-2xl">
-    <header class="shrink-0 rounded-b-[28px] bg-linear-to-b from-[#2234A6] to-[#2A41CB] px-5 pb-5 pt-5 text-white shadow-lg shadow-[#1C2868]/20">
-      <div class="flex items-center gap-3">
-        <NuxtLink
-          to="/"
-          aria-label="Kembali ke menu utama"
-          class="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20 active:scale-95"
+  <div class="relative flex min-h-full w-full flex-col bg-[#EFF2FE] text-slate-800">
+    <div class="shrink-0 rounded-b-[28px] bg-[#2A41CB] px-5 pb-5 text-white shadow-lg shadow-[#1C2868]/20 space-y-4">
+      <div class="text-right">
+        <UButton
+          type="button"
+          color="neutral"
+          variant="solid"
+          icon="i-lucide-plus"
+          class="h-10 shrink-0 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-bold shadow-sm transition hover:bg-[#EFF2FE] active:scale-95"
+          @click="openCreate"
         >
-          <UIcon
-            name="i-lucide-arrow-left"
-            class="size-5"
-          />
-        </NuxtLink>
-        <div class="min-w-0">
-          <h1 class="text-2xl font-extrabold leading-none tracking-tight">
-            Pengguna
-          </h1>
-          <p class="mt-1 text-xs font-medium text-[#DFE5FC]">
-            {{ subtitle }}
-          </p>
-        </div>
+          Tambah pengguna
+        </UButton>
       </div>
-      <div class="relative mt-4">
-        <UInput
-          v-model="query"
-          type="search"
-          icon="i-lucide-search"
-          size="xl"
-          placeholder="Cari nama atau ID anggota"
-          aria-label="Cari anggota"
-          class="w-full"
-          :ui="{ base: 'h-12 rounded-2xl border border-white/20 bg-white/10 pl-11 pr-4 text-sm font-medium text-white placeholder:text-[#C3CDF9] outline-none transition focus:border-white/60 focus:bg-white/20' }"
-        />
-      </div>
-    </header>
+      <UInput
+        v-model="query"
+        type="search"
+        icon="i-lucide-search"
+        size="xl"
+        placeholder="Cari nama atau ID anggota"
+        aria-label="Cari anggota"
+        class="w-full"
+        :ui="{ base: 'h-12 rounded-2xl bg-white pl-11 pr-4 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-[#2A41CB]' }"
+      />
+    </div>
 
     <nav
       class="flex shrink-0 gap-2 overflow-x-auto px-5 py-4"
@@ -221,7 +220,7 @@ useSeoMeta({ title: 'Kelola Pengguna | Luber' })
       </UButton>
     </nav>
 
-    <section class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-28">
+    <section class="min-h-0 flex-1 space-y-3 overflow-y-auto px-5">
       <div aria-live="polite">
         <UAlert
           v-if="notice"
@@ -376,19 +375,6 @@ useSeoMeta({ title: 'Kelola Pengguna | Luber' })
       </div>
     </section>
 
-    <UButton
-      type="button"
-      color="primary"
-      variant="solid"
-      class="absolute bottom-[calc(2rem+env(safe-area-inset-bottom))] right-5 z-10 flex h-14 items-center gap-2 rounded-full bg-[#2A41CB] pl-5 pr-6 text-sm font-bold text-white shadow-xl shadow-[#2A41CB]/40 transition hover:bg-[#2234A6] active:scale-95 sm:bottom-6"
-      @click="openCreate"
-    >
-      <UIcon
-        name="i-lucide-plus"
-        class="size-5"
-      />Tambah pengguna
-    </UButton>
-
     <UDrawer
       v-model:open="actionDrawerOpen"
       direction="bottom"
@@ -518,5 +504,5 @@ useSeoMeta({ title: 'Kelola Pengguna | Luber' })
         </div>
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

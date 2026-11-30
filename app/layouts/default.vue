@@ -46,9 +46,9 @@ const navItems = computed(() => {
   }
 
   items.push({
-    to: '/security',
-    label: 'Keamanan',
-    icon: 'i-lucide-shield-check',
+    to: '/profile',
+    label: 'Profile',
+    icon: 'i-lucide-user',
     exact: false
   })
 
@@ -66,11 +66,11 @@ function isNavActive(item: { to: string, exact: boolean }) {
 <template>
   <div class="relative flex h-full min-h-0 flex-col bg-[#F7F8FA] text-[#0C2541]">
     <!-- Top Bar Header -->
-    <header class="sticky top-0 z-30 bg-linear-to-b from-[#2234A6] to-[#2A41CB] flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-5 pt-5 py-3 backdrop-blur-md">
+    <header class="sticky top-0 z-30 bg-[#2A41CB] flex items-center justify-between px-5 pt-5 py-3 backdrop-blur-md">
       <div class="flex items-center gap-3">
         <NuxtLink
-          to="/"
-          aria-label="Kembali ke menu utama"
+          :to="props.backTo"
+          :aria-label="props.backLabel"
           class="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20 active:scale-95"
         >
           <UIcon
@@ -97,7 +97,7 @@ function isNavActive(item: { to: string, exact: boolean }) {
     </header>
 
     <!-- Main Content Area -->
-    <main class="flex-1 pb-28">
+    <main class="flex-1">
       <slot />
     </main>
 

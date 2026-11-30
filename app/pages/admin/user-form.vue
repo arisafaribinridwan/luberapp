@@ -4,6 +4,18 @@ import { z } from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 import type { MemberDto, MemberListResponse } from '~~/shared/types/member'
 
+definePageMeta({
+  layout: {
+    name: 'default',
+    props: {
+      title: 'Tambah Pengguna',
+      subtitle: 'Buat akun pengguna baru',
+      backTo: '/admin/users',
+      backLabel: 'Kembali ke menu pengguna'
+    }
+  }
+})
+
 const route = useRoute()
 const saving = shallowRef(false)
 const pending = shallowRef(false)
@@ -18,7 +30,7 @@ const resetForm = reactive({ password: defaultPassword })
 
 const createUserSchema = z.object({
   name: z.string().trim().min(3, 'Nama lengkap minimal 3 karakter.'),
-  email: z.string().trim().email('Format email belum benar.'),
+  email: z.email('Format email belum benar.').trim(),
   phone: z.string().trim().regex(/^08\d{8,11}$/, 'Nomor HP harus diawali 08 dan berisi 10–13 digit.'),
   role: z.enum(['admin', 'pengurus', 'member'], { message: 'Pilih tipe anggota.' }),
   password: z.string().min(8, 'Password minimal 8 karakter.')
@@ -136,27 +148,6 @@ useSeoMeta({ title: computed(() => editing.value ? 'Ubah Pengguna | Luber' : 'Ta
 
 <template>
   <main class="min-h-full w-full bg-[#EFF2FE] text-slate-800 sm:rounded-[40px] sm:border sm:border-white/10 sm:shadow-2xl">
-    <header class="rounded-b-[28px] bg-linear-to-b from-[#2234A6] to-[#2A41CB] px-5 pb-5 pt-5 text-white shadow-lg shadow-[#1C2868]/20">
-      <div class="flex items-center gap-3">
-        <NuxtLink
-          to="/admin/users"
-          aria-label="Kembali ke pengguna"
-          class="grid size-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20"
-        >
-          <UIcon
-            name="i-lucide-arrow-left"
-            class="size-5"
-          />
-        </NuxtLink>
-        <div>
-          <h1 class="text-2xl font-extrabold leading-none tracking-tight">
-            {{ isReset ? 'Reset password' : editing ? 'Ubah pengguna' : 'Tambah pengguna' }}
-          </h1><p class="mt-1 text-xs font-medium text-[#DFE5FC]">
-            {{ editing?.email ?? 'Buat akun pengguna baru' }}
-          </p>
-        </div>
-      </div>
-    </header>
     <div
       v-if="pending"
       class="p-5"

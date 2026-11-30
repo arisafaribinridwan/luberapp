@@ -72,7 +72,7 @@ const menuItems = computed<MenuItem[]>(() => [
   {
     id: 'accounts',
     label: 'Rekening',
-    to: '/settings/manual-accounts',
+    to: '/admin/manual-accounts',
     icon: 'i-lucide-landmark',
     tone: 'brand',
     visible: isAdmin.value
