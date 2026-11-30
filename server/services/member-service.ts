@@ -19,7 +19,6 @@ function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
   return result.data
 }
 
-// Pipe: trim + lowercase DULU, baru validasi email (z.email().trim() memvalidasi sebelum trim).
 const memberImageSchema = z.string()
   .trim()
   .max(2_000_000, 'Foto profil terlalu besar.')
@@ -28,8 +27,11 @@ const memberImageSchema = z.string()
   .optional()
   .transform(value => value || null)
 
+// Pipe: trim + lowercase DULU, baru validasi email
+const memberEmailSchema = z.string().trim().toLowerCase().pipe(z.email('Format email belum benar.'))
+
 const createMemberSchema = insertMemberSchema.extend({
-  email: z.string().trim().toLowerCase().pipe(z.email('Format email belum benar.')),
+  email: memberEmailSchema,
   password: z.string().min(8, 'Password minimal 8 karakter.').max(128, 'Password terlalu panjang.'),
   role: z.enum(USER_ROLES),
   image: memberImageSchema
@@ -37,6 +39,7 @@ const createMemberSchema = insertMemberSchema.extend({
 export type CreateMemberInput = z.infer<typeof createMemberSchema>
 
 export const normalizeMemberImage = (input: unknown) => parse(memberImageSchema, input)
+export const normalizeMemberEmail = (input: unknown) => parse(memberEmailSchema.optional(), input)
 
 export const normalizeMemberInput = (input: unknown): InsertMember => parse(insertMemberSchema, input)
 export const normalizeMemberCreate = (input: unknown): CreateMemberInput => parse(createMemberSchema, input)
