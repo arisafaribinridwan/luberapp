@@ -172,7 +172,7 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
           color="neutral"
           variant="solid"
           icon="i-lucide-plus"
-          class="h-10 shrink-0 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-bold shadow-sm transition hover:bg-[#EFF2FE] active:scale-95"
+          class="h-10 shrink-0 rounded-xl bg-[#E6A23C] px-4 text-xs font-bold shadow-sm transition hover:bg-[#E6A23C]/95 active:scale-95"
           @click="openCreate"
         >
           Tambah rekening
@@ -186,7 +186,7 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
         placeholder="Cari nama, kode, atau pemilik"
         aria-label="Cari rekening"
         class="w-full"
-        :ui="{ base: 'h-12 rounded-2xl bg-white pl-11 pr-4 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-[#2A41CB]' }"
+        :ui="{ base: 'h-12 rounded-xl bg-white pl-11 pr-4 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-[#2A41CB]' }"
       />
     </div>
 

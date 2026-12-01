@@ -36,7 +36,13 @@ const createUserSchema = z.object({
   password: z.string().min(8, 'Password minimal 8 karakter.')
 })
 const editUserSchema = createUserSchema.pick({ name: true, email: true, phone: true, role: true })
-const userSchema = computed(() => editing.value ? editUserSchema : createUserSchema)
+const editNoAccountSchema = createUserSchema.pick({ name: true, phone: true, role: true })
+
+const userSchema = computed(() => {
+  if (!editing.value) return createUserSchema
+  return editing.value ? editUserSchema : editNoAccountSchema
+})
+
 type UserForm = z.infer<typeof createUserSchema>
 const roleOptions = [
   { value: 'admin' as const, label: 'Admin', description: 'Akses penuh', icon: 'i-lucide-shield-check' },
@@ -116,7 +122,15 @@ async function saveMember(event: FormSubmitEvent<{ name: string, phone: string, 
   errorMessage.value = ''
   try {
     if (editing.value) {
-      await $fetch(`/api/admin/members/${encodeURIComponent(editing.value.id)}`, { method: 'PATCH', body: { name: event.data.name, phone: event.data.phone, role: event.data.role, image: photoPreview.value || null } })
+      // const emailChanged = !!event.data.email && event.data.email !== (editing.value.email ?? '')
+      await $fetch(`/api/admin/members/${encodeURIComponent(editing.value.id)}`, {
+        method: 'PATCH',
+        body: {
+          name: event.data.name,
+          phone: event.data.phone,
+          role: event.data.role,
+          email: event.data.email,
+          image: photoPreview.value || null } })
       notice.value = 'Data anggota berhasil diperbarui.'
     } else {
       await $fetch('/api/admin/members', { method: 'POST', body: { id: form.id || `USR-${Date.now().toString(36).toUpperCase()}`, name: event.data.name, email: event.data.email, phone: event.data.phone, password: event.data.password, role: event.data.role, image: photoPreview.value || null } })
@@ -279,6 +293,7 @@ useSeoMeta({ title: computed(() => editing.value ? 'Ubah Pengguna | Luber' : 'Ta
         >
           <UInput
             v-model="form.email"
+            :disabled="!!editing && !editing.userId"
             class="w-full"
             size="xl"
             type="email"

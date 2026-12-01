@@ -175,10 +175,9 @@ useSeoMeta({ title: 'Kelola Pengguna | Luber' })
       <div class="text-right">
         <UButton
           type="button"
-          color="neutral"
           variant="solid"
           icon="i-lucide-plus"
-          class="h-10 shrink-0 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-bold shadow-sm transition hover:bg-[#EFF2FE] active:scale-95"
+          class="h-10 shrink-0 rounded-xl bg-[#E6A23C] px-4 text-xs font-bold shadow-sm transition hover:bg-[#E6A23C]/95 active:scale-95"
           @click="openCreate"
         >
           Tambah pengguna
