@@ -1,11 +1,13 @@
 import { defineRelationsPart } from 'drizzle-orm'
 import { account, authRelations, session, twoFactor, user, verification } from './auth'
 import { auditLog } from './audit-log'
+import { attachmentCleanup } from './attachment-cleanup'
 import { manualAccount } from './manual-account'
 import { member } from './member'
 import { transaction } from './transaction'
 
 export * from './auth'
+export * from './attachment-cleanup'
 export * from './audit-log'
 export * from './constants'
 export * from './manual-account'
@@ -15,6 +17,7 @@ export * from './transaction'
 export const databaseSchema = {
   account,
   auditLog,
+  attachmentCleanup,
   manualAccount,
   member,
   session,

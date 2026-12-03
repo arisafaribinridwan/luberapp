@@ -15,6 +15,14 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  runtimeConfig: {
+    googleDrive: {
+      serviceAccountEmail: '',
+      privateKey: '',
+      folderId: ''
+    }
+  },
+
   routeRules: {
     '/**': { auth: { only: 'user', redirectTo: '/' } },
     '/': { auth: false },
