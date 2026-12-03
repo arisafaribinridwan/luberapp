@@ -12,6 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:drive": "RUN_GOOGLE_DRIVE_TEST=1 vitest run tests/attachment-service.integration.test.ts",
     "db:seed": "node server/database/seed.mjs"
   },
   "dependencies": {
@@ -40,7 +42,8 @@
     "eslint": "^10.13.0",
     "eslint-plugin-better-tailwindcss": "^4.10.0",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.3.13"
+    "vue-tsc": "^3.3.13",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.15.0"
 }

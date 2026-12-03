@@ -38,6 +38,14 @@ pnpm typecheck
 
 Untuk menjalankan hasil build dalam mode production, sediakan `NUXT_BETTER_AUTH_SECRET` minimal 32 karakter, `NUXT_PUBLIC_SITE_URL`, dan database yang sudah dimigrasi sebelum `pnpm preview`. Simpan secret di environment lokal atau platform deployment, bukan di repository.
 
+### Credential Google Drive
+
+Credential Google Drive hanya didefinisikan melalui `NUXT_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL`, `NUXT_GOOGLE_DRIVE_PRIVATE_KEY`, dan `NUXT_GOOGLE_DRIVE_FOLDER_ID`. Nuxt menyimpan nilai tersebut pada `runtimeConfig` server-only; jangan menaruhnya di `runtimeConfig.public`, `app.config.ts`, kode client, atau repository. Gunakan environment variables pada host deployment agar credential dapat diganti tanpa rebuild image.
+
+Alur transaksi harus memakai `persistWithAttachment`: file diunggah terlebih dahulu, transaksi disimpan setelah upload berhasil, lalu file dibersihkan bila penyimpanan transaksi gagal. Jangan memanggil `uploadAttachment` lalu menyimpan transaksi secara terpisah tanpa cleanup karena dapat meninggalkan file yatim.
+
+File `.env` lokal harus tetap di luar Git dan memiliki permission terbatas (`chmod 600 .env`). Jika private key pernah masuk Git, log CI, atau chat, revoke key tersebut di Google Cloud lalu buat key baru.
+
 ## Rencana implementasi
 
 - [Task plan](.doc/task-plan.md)
