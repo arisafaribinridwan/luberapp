@@ -61,15 +61,13 @@ Service transaksi harus memakai helper berikut:
 
 ~~~ts
 await persistWithAttachment(fileInput, async (attachment) => {
-  return createTransaction({
-    ...transactionInput,
-    attachmentDriveId: attachment.attachmentDriveId,
-    attachmentUrl: attachment.attachmentUrl
-  })
+    return createTransactionAtomic(transactionInput, actorId, idempotencyKey, fingerprint, attachment)
 })
 ~~~
 
 persistWithAttachment berada di server/services/attachment-service.ts.
+
+Endpoint transaksi juga melakukan validasi entity dan saldo sebelum helper upload dipanggil. Reservation idempotency disimpan di tabel `transaction_idempotency` selama 24 jam dengan unique `(actorId, idempotencyKey)`, sehingga retry tetap aman ketika cache Redis hilang setelah commit.
 
 Helper tersebut melakukan urutan berikut:
 

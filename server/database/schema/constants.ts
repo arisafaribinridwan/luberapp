@@ -43,7 +43,10 @@ export type AuditEventType = (typeof AUDIT_EVENT_TYPES)[number]
 
 export const COA_ACCOUNTS = {
   CASH_AND_BANK: '1-1001',
+  LOAN_RECEIVABLE: '1-1002',
+  SAVINGS_LIABILITY: '2-1001',
   GRANT_CAPITAL: '3-1001',
-  CASH_DEFICIT: '3-1002'
+  CASH_DEFICIT: '3-1002',
+  OPERATING_EXPENSE: '5-1001'
 } as const
 export type CoaAccount = (typeof COA_ACCOUNTS)[keyof typeof COA_ACCOUNTS]

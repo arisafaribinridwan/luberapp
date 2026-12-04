@@ -29,6 +29,7 @@
     "@vite-pwa/nuxt": "2.0.2",
     "better-auth": "^1.7.26",
     "drizzle-orm": "1.0.0-rc.5-ab785fc",
+    "ioredis": "^6.1.1",
     "nuxt": "^4.6.3",
     "pinia": "^4.1.0",
     "tailwindcss": "^4.3.3",

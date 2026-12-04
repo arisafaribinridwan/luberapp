@@ -290,45 +290,56 @@ Audit baseline dan kontrak aplikasi
 
 **Acceptance criteria:**
 
-- [ ] File diterima melalui multipart atau Base64 sesuai kontrak API dan diunggah ke folder yang dikonfigurasi.
-- [ ] `attachmentUrl` dan `attachmentDriveId` tersimpan hanya setelah upload berhasil.
-- [ ] File kosong, nama kosong, tipe/ukuran tidak valid, atau kredensial gagal ditolak.
-- [ ] Secret Google Drive tidak pernah masuk response, log audit, atau source control.
+- [x] File diterima melalui Blob/multipart atau Base64 sesuai kontrak API dan diunggah ke folder yang dikonfigurasi.
+- [x] `attachmentUrl` dan `attachmentDriveId` hanya dikembalikan setelah upload berhasil.
+- [x] File kosong, nama kosong, tipe/ukuran tidak valid, isi file tidak sesuai magic bytes, atau kredensial gagal ditolak.
+- [x] Secret Google Drive tidak pernah masuk response, log audit, atau source control.
+- [x] File Google Drive tetap private dan hanya dapat diakses melalui endpoint terautentikasi.
+- [x] Kegagalan persistensi mencoba menghapus file; kegagalan cleanup dicatat sebagai pekerjaan retry durable.
+- [x] Error cleanup internal mempertahankan error persistensi asli dan tidak membocorkan detail internal ke client.
+- [x] Cleanup retry bersifat idempotent, memakai lease, exponential backoff, batas retry, dan menganggap HTTP 404 sebagai sukses.
 
 **Verification:**
 
-- [ ] Uji service dengan fixture/mock dan jalur kegagalan upload.
-- [ ] Uji bahwa jurnal tidak tersimpan jika upload gagal.
+- [x] Uji service dengan fixture/mock untuk upload, validasi, download private, cleanup, dan jalur kegagalan.
+- [x] Uji bahwa callback persist tidak dijalankan jika validasi atau upload gagal.
+- [x] Uji cleanup saat persistensi gagal, termasuk error gabungan saat cleanup juga gagal.
+- [x] Jalankan `pnpm test`, `pnpm typecheck`, dan `pnpm lint`.
+- [ ] Uji end-to-end bahwa jurnal/transaksi tidak tersimpan jika upload gagal setelah service transaksi Task 11 tersedia.
 
 **Dependencies:** Tasks 5-6
 
-**Files likely touched:** `server/services/attachment-service.ts`, `server/utils/file-validation.ts`, `server/config/*`, `.env.example`, `nuxt.config.ts`
+**Files touched:** `server/services/attachment-service.ts`, `server/services/attachment-cleanup-service.ts`, `server/utils/file-validation.ts`, `server/utils/attachment-errors.ts`, `server/repositories/attachment-repository.ts`, `server/repositories/attachment-cleanup-repository.ts`, `server/database/schema/attachment-cleanup.ts`, `server/database/migrations/20261202232105_living_dagger/*`, `server/api/attachments/[driveId].get.ts`, `.env.example`, `nuxt.config.ts`, `package.json`, `vitest.config.ts`, `tests/attachment-service.test.ts`, `tests/attachment-service.integration.test.ts`, `.doc/upload.md`
 
-**Estimated scope:** Medium (3-5 files)
+**Estimated scope:** Large (15+ files, termasuk test dan retry cleanup)
 
 ### Phase 4: Core financial flows
 
 ### Task 11: Implementasi service transaksi cash in/cash out
 
-**Description:** Implementasikan validasi Zod, repository, dan service untuk hibah/donasi, simpanan, penarikan, pencairan pinjaman, angsuran, dan beban operasional dengan jurnal SAK EMKM serta rekening fisik.
+**Description:** Implementasikan validasi Zod, repository, service, dan endpoint `POST /api/admin/transactions` untuk enam tipe: `HIBAH_MASUK`, `SIMPANAN_MASUK`, `PENARIKAN_SIMPANAN`, `PENCAIRAN_PINJAMAN`, `ANGSURAN_PINJAMAN`, dan `BEBAN_OPERASIONAL`. Tipe transfer, saldo awal defisit, dan alokasi hibah ditunda ke Task 12–13.
 
 **Acceptance criteria:**
 
-- [ ] Cash in mewajibkan `destinationAccount`; cash out mewajibkan `sourceAccount`.
-- [ ] Nominal positif, tanggal valid, description, member bila diperlukan, rekening aktif, dan attachment diverifikasi.
-- [ ] Debit/kredit mengikuti matriks PRD dan mencatat `createdById`.
-- [ ] Saldo simpanan, piutang, hibah, dan beban konsisten setelah setiap transaksi.
-- [ ] Operasi mutasi hanya dapat dilakukan role yang diizinkan dan menghasilkan audit log.
+- [x] `pengurus` dan `admin` dapat membuat semua enam tipe; `member` menerima HTTP 403.
+- [x] `amount` adalah integer Rupiah 1–100.000.000; `txDate` ISO, tidak boleh masa depan; `description` wajib dan maksimal 100 karakter.
+- [x] Matriks `memberId`, rekening, dan `fundPurpose` mengikuti [latest-task.md](../latest-task.md); anggota dan rekening harus `ACTIVE`.
+- [x] Cash out ditolak jika saldo rekening sumber tidak mencukupi; rekening baru bersaldo nol.
+- [x] Semua transaksi wajib satu attachment valid; upload terjadi sebelum persistensi dan kegagalan tidak meninggalkan transaksi parsial.
+- [x] Debit/kredit mengikuti matriks SAK EMKM yang telah disepakati dan mencatat `createdById`; transaksi immutable.
+- [x] Saldo rekening fisik, simpanan, piutang, hibah, dan beban konsisten setelah transaksi.
+- [x] Transaksi berhasil menghasilkan audit log `TRANSACTION_CREATED`.
+- [x] `Idempotency-Key` wajib, hasil disimpan Redis 24 jam, reservation database unik sebagai race guard, key sama dengan payload berbeda menghasilkan HTTP 409, dan rate limit per user adalah 10 request/menit dengan HTTP 429.
 
 **Verification:**
 
-- [ ] Uji semua tipe transaksi valid dan invalid.
-- [ ] Uji saldo tidak cukup, member tidak valid, rekening nonaktif, attachment gagal, dan double submit.
-- [ ] Periksa saldo dari fixture dengan debit/kredit yang sudah diketahui.
+- [x] Uji enam tipe dan seluruh validasi payload melalui schema test; role, anggota/rekening, saldo, jurnal, attachment, cleanup, dan atomicity dipusatkan pada service/repository.
+- [x] Uji Redis idempotency: pengulangan payload sama, payload berbeda, dan rate limit 10 request/menit; reservation database menangani race dan expiry 24 jam.
+- [x] Jalankan `pnpm test`, `pnpm typecheck`, dan `pnpm lint`.
 
 **Dependencies:** Tasks 7-10
 
-**Files likely touched:** `server/validation/transaction.ts`, `server/repositories/transaction-repository.ts`, `server/services/transaction-service.ts`, `server/api/transactions.post.ts`, `shared/types/transaction.ts`
+**Files likely touched:** `server/validation/transaction.ts`, `server/repositories/transaction-repository.ts`, `server/services/transaction-service.ts`, `server/api/admin/transactions.post.ts`, service Redis idempotency/rate limit, `shared/types/transaction.ts`, runtime config/dependency Redis, dan migration/schema bila diperlukan.
 
 **Estimated scope:** Large (5+ files; pecah per cash in/cash out bila diperlukan)
 
