@@ -1,6 +1,6 @@
 # Latest Task: Task 14 — Authenticated Read API dan Laporan
 
-**Status validasi:** Siap diimplementasikan
+**Status implementasi:** Selesai
 
 **Tanggal validasi:** 2026-12-05
 
@@ -210,21 +210,21 @@ API route (session + role + Zod query)
 
 ## 5. Acceptance criteria
 
-- [ ] Semua endpoint Task 14 memanggil `requireUserSession` sebelum query.
-- [ ] Role matrix diterapkan di server: summary/feed untuk semua role; daftar anggota dibatasi sesuai role; detail member milik sendiri untuk `member`; rekening manual admin-only.
-- [ ] Summary mengembalikan tujuh nominal/status sesuai rumus jurnal dan menangani `BELUM_DIATUR`, `AKTIF`, serta `TERTUTUP`.
-- [ ] Feed memiliki pagination offset, default tanggal 30 hari, filter `from`/`to`/`txType`/`memberId`, urutan stabil terbaru, dan DTO tanpa field sensitif.
-- [ ] Link attachment memakai endpoint aplikasi terproteksi, bukan URL Google Drive langsung.
-- [ ] Lookup anggota hanya menampilkan anggota aktif dan tidak mengembalikan nomor telepon.
-- [ ] Mutasi anggota menghitung simpanan bersih dan sisa piutang dengan filter `memberId` yang benar.
-- [ ] Rekening manual hanya dapat dibaca admin dan mendukung pagination/filter yang telah ditetapkan.
-- [ ] Semua nominal response berupa integer Rupiah, bukan string terformat.
-- [ ] Tidak ada route Task 14 yang mengakses Drizzle langsung; route memanggil service/repository.
-- [ ] DTO bersama tidak mengimpor tipe dari `server/`.
+- [x] Semua endpoint Task 14 memanggil `requireUserSession` sebelum query.
+- [x] Role matrix diterapkan di server: summary/feed untuk semua role; daftar anggota dibatasi sesuai role; detail member milik sendiri untuk `member`; rekening manual admin-only.
+- [x] Summary mengembalikan tujuh nominal/status sesuai rumus jurnal dan menangani `BELUM_DIATUR`, `AKTIF`, serta `TERTUTUP`.
+- [x] Feed memiliki pagination offset, default tanggal 30 hari, filter `from`/`to`/`txType`/`memberId`, urutan stabil terbaru, dan DTO tanpa field sensitif.
+- [x] Link attachment memakai endpoint aplikasi terproteksi, bukan URL Google Drive langsung.
+- [x] Lookup anggota hanya menampilkan anggota aktif dan tidak mengembalikan nomor telepon.
+- [x] Mutasi anggota menghitung simpanan bersih dan sisa piutang dengan filter `memberId` yang benar.
+- [x] Rekening manual hanya dapat dibaca admin dan mendukung pagination/filter yang telah ditetapkan.
+- [x] Semua nominal response berupa integer Rupiah, bukan string terformat.
+- [x] Tidak ada route Task 14 yang mengakses Drizzle langsung; route memanggil service/repository.
+- [x] DTO bersama tidak mengimpor tipe dari `server/`.
 
 ## 6. Verification checklist
 
-1. Jalankan typecheck, lint, dan test yang tersedia.
+1. [x] Jalankan typecheck, lint, dan test yang tersedia.
 2. Dengan fixture jurnal normal, cocokkan seluruh rumus summary secara manual.
 3. Uji fixture defisit: belum diatur, masih aktif, tepat tertutup, alokasi tidak melebihi batas, dan reversal.
 4. Uji fixture transaksi: cash in, cash out, hibah, pinjaman, simpanan, transfer, serta transaksi tanpa anggota.

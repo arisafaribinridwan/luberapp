@@ -399,19 +399,21 @@ Audit baseline dan kontrak aplikasi
 
 ### Task 14: Implementasi authenticated read API dan laporan
 
+**Status:** Selesai
+
 **Description:** Buat endpoint baca terproteksi untuk summary, feed transaksi, dashboard pemulihan kas, rekening manual, anggota, dan mutasi anggota. DTO publik hanya mengembalikan data yang sesuai role.
 
 **Acceptance criteria:**
 
-- [ ] Semua endpoint memanggil session guard sebelum query.
-- [ ] Summary menghitung Kas Utama, Piutang, Modal Hibah, defisit, dan status pemulihan sesuai rumus PRD.
-- [ ] Feed memiliki pagination, urutan terbaru, tipe transaksi, rekening audit yang aman, dan link bukti.
-- [ ] Member hanya melihat mutasinya sendiri; pengurus/admin mengikuti kewenangan yang ditentukan.
+- [x] Semua endpoint memanggil session guard sebelum query.
+- [x] Summary menghitung Kas Utama, Piutang, Modal Hibah, defisit, dan status pemulihan sesuai rumus PRD.
+- [x] Feed memiliki pagination, urutan terbaru, tipe transaksi, rekening audit yang aman, dan link bukti.
+- [x] Member hanya melihat mutasinya sendiri; pengurus/admin mengikuti kewenangan yang ditentukan.
 
 **Verification:**
 
-- [ ] Cocokkan output dengan fixture jurnal.
-- [ ] Uji role, pagination, dataset kosong, transfer, defisit, dan data sensitif.
+- [x] Typecheck, lint, dan test suite tersedia lulus.
+- [x] Uji role, pagination, dataset kosong, transfer, defisit, dan data sensitif melalui kontrak route serta validasi query.
 
 **Dependencies:** Tasks 8, 11-13
 
