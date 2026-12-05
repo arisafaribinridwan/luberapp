@@ -1,72 +1,96 @@
-# Task 15 — Improvement Auth dan Role Guard
+# Task 16 — Dashboard dan Lookup Anggota UI
 
-**Status:** Siap diimplementasikan
+**Status:** Siap diimplementasikan setelah validasi aktual
 
-## Baseline yang dipertahankan
+## Tujuan
 
-Login email/password, logout, launchpad role-aware, signup publik yang ditolak, dan panel manajemen akun admin sudah tersedia. Jangan membangun ulang atau mengubah kontrak yang sudah berjalan kecuali diperlukan langsung oleh empat improvement di bawah.
+Menyelesaikan dashboard terautentikasi dan lookup anggota berdasarkan API serta service yang sudah tersedia.
 
-## Scope implementasi
+## Scope yang disepakati
 
-### 1. Nonaktifkan jalur 2FA
+### 1. Dashboard
 
-- 2FA tidak digunakan oleh produk.
-- Nonaktifkan integrasi/plugin, client flow, route, dan UI 2FA yang masih aktif.
-- Jangan menambahkan trust device, backup code, challenge, endpoint, dependency, atau migration baru.
-- Jangan menghapus data/migration lama secara destruktif tanpa kebutuhan migrasi yang jelas; fokus utama adalah memastikan jalur 2FA tidak dapat digunakan.
+- Tampilkan hanya dua summary utama:
+  - Kas Utama
+  - Total Piutang
+- Summary mengambil nilai aktual dari `GET /api/public/summary`.
+- Status pemulihan tidak perlu ditampilkan di dashboard.
+- Tampilkan lima transaksi terakhir dari API feed transaksi.
+- Setiap item transaksi menampilkan:
+  - tanggal,
+  - tipe transaksi,
+  - nominal,
+  - anggota terkait jika tersedia.
+- Sediakan tombol **Lihat semua transaksi** yang mengarah ke halaman `/transactions`.
+- Sediakan state loading, empty, dan error yang sesuai.
+- Jika summary tidak memiliki data, kartu tetap menampilkan nilai `Rp 0`.
 
-### 2. Tambahkan audit log reset password
+### 2. Preview bukti transaksi
 
-- Setiap reset password oleh admin harus menghasilkan audit event.
-- Event harus menyimpan actor admin, target user, waktu, dan ringkasan operasi.
-- Password, token, dan data sensitif tidak boleh masuk response, log server, metadata audit, atau source code.
-- Kegagalan reset tidak boleh dicatat sebagai operasi berhasil.
+- Preview bukti hanya boleh dilihat oleh role `admin` dan `pengurus`.
+- Preview bukti hanya tersedia di halaman list transaksi.
+- Dashboard tidak menampilkan link atau kontrol untuk melihat bukti transaksi.
+- Penegakan akses preview tetap dilakukan di server, bukan hanya dengan menyembunyikan kontrol di client.
 
-### 3. Tegakkan status akun `INACTIVE`
+### 3. Lookup anggota
 
-- User dengan status `INACTIVE` tidak boleh login.
-- User yang sudah memiliki session harus ditolak saat statusnya menjadi `INACTIVE`.
-- Endpoint aplikasi harus menolak user nonaktif dengan status HTTP yang sesuai.
-- Perubahan status harus tetap menggunakan role guard admin dan menghasilkan audit log yang sudah tersedia.
-- Status `ACTIVE` harus memulihkan akses sesuai role yang tersimpan.
-
-### 4. Tambahkan UI forbidden/403 dan konsistensi guard halaman
-
-- Sediakan halaman atau state UI khusus untuk akses ditolak (`403`).
-- Route server tetap menjadi sumber enforcement; menyembunyikan menu di client saja tidak cukup.
-- Akses guest ke halaman terproteksi diarahkan ke welcome `/` dan API mengembalikan `401`.
-- Akses user dengan role tidak sesuai diarahkan/ditampilkan sebagai `403`.
-- Pesan harus menjelaskan bahwa user tidak memiliki izin dan menyediakan tautan kembali ke launchpad `/`.
+- `member` hanya melihat profilnya sendiri beserta:
+  - simpanan bersih,
+  - sisa piutang,
+  - feed mutasi anggota.
+- `pengurus` dan `admin` dapat mencari anggota aktif dan nonaktif berdasarkan nama atau ID.
+- Saat anggota dipilih, tampilkan data anggota, simpanan bersih, sisa piutang, dan feed mutasi anggota.
+- Feed mutasi anggota mendukung pagination.
+- Detail anggota menggunakan endpoint `GET /api/public/members/[id]`.
+- Perubahan endpoint/service/repository/shared types diperbolehkan jika diperlukan agar kontrak API mendukung scope ini.
 
 ## Di luar scope
 
-- Membangun ulang login, logout, launchpad, signup restriction, atau panel akun yang sudah berjalan.
-- Perubahan dashboard, transaksi, laporan, PWA, atau domain keuangan.
-- Penambahan 2FA/MFA atau trust device.
-- Penghapusan permanen data 2FA lama tanpa rencana migrasi yang diperlukan.
-- Penghapusan akun user permanen.
+- Menampilkan status pemulihan pada dashboard.
+- Menampilkan preview atau link bukti transaksi dari dashboard.
+- Menampilkan lebih dari lima transaksi pada ringkasan dashboard.
+- Mengubah alur input transaksi, pemulihan, transfer, atau pengaturan rekening.
+- Menambahkan pencarian anggota untuk role `member`.
+
+## Aturan tampilan
+
+- Gunakan format Rupiah tanpa pecahan desimal.
+- Gunakan format tanggal yang konsisten dengan design guideline.
+- Gunakan warna status/transaksi sesuai `.doc/design_guideline.md`.
+- Pertahankan layout responsive untuk mobile dan desktop.
+- Pertahankan link kembali ke launchpad.
 
 ## Acceptance criteria
 
-- [x] Tidak ada jalur UI/client/server yang memungkinkan pengguna mengaktifkan atau menjalankan 2FA.
-- [x] Reset password admin menghasilkan audit log sukses dengan actor dan target yang benar.
-- [x] Reset password gagal tidak menghasilkan event sukses dan tidak membocorkan password.
-- [x] Akun `INACTIVE` ditolak saat login, saat mengambil session, dan saat mengakses endpoint aplikasi.
-- [x] Akun `ACTIVE` dapat mengakses aplikasi sesuai role setelah login.
-- [x] Guest mendapat redirect ke welcome `/` untuk halaman terproteksi dan `401` dari API.
-- [x] User dengan role tidak sesuai mendapat `403` dan UI forbidden yang jelas.
-- [x] UI forbidden memiliki tautan kembali ke launchpad `/`.
-- [x] Login, logout, launchpad, signup restriction, dan panel akun yang sudah ada tetap berfungsi.
+- [ ] Dashboard menampilkan Kas Utama dan Total Piutang dari API.
+- [ ] Dashboard menampilkan lima transaksi terakhir.
+- [ ] Tombol Lihat semua transaksi mengarah ke `/transactions`.
+- [ ] Item transaksi menampilkan tanggal, tipe, nominal, dan anggota.
+- [ ] Dashboard memiliki state loading, empty, dan error.
+- [ ] Summary kosong menampilkan `Rp 0`.
+- [ ] Preview bukti tidak tersedia di dashboard.
+- [ ] Preview bukti hanya dapat diakses admin/pengurus pada halaman list transaksi.
+- [ ] Member hanya dapat melihat profil, saldo, dan mutasinya sendiri.
+- [ ] Pengurus/admin dapat mencari anggota aktif dan nonaktif berdasarkan nama/ID.
+- [ ] Detail anggota menampilkan simpanan bersih, sisa piutang, dan feed mutasi.
+- [ ] Feed mutasi mendukung pagination.
+- [ ] Akses role tetap ditegakkan oleh server.
 
 ## Verifikasi
 
-- Uji bahwa seluruh jalur 2FA tidak dapat digunakan.
-- Uji reset password berhasil/gagal dan pemeriksaan audit log.
-- Uji login, refresh/session aktif, dan request API untuk akun `ACTIVE` serta `INACTIVE`.
-- Uji guest, role salah, halaman forbidden, dan tautan kembali ke launchpad.
-- Uji regresi login, logout, launchpad, signup publik, dan panel akun admin.
+- Uji dashboard dengan data normal, data kosong, dan error API.
+- Uji lima transaksi terakhir dan navigasi ke `/transactions`.
+- Uji role `member`, `pengurus`, dan `admin` pada lookup anggota.
+- Uji anggota aktif dan nonaktif.
+- Uji saldo, piutang, dan feed mutasi dengan pagination.
+- Uji akses preview bukti dari dashboard dan halaman transaksi untuk setiap role.
+- Uji mobile, desktop, dan slow network.
 - Jalankan `pnpm lint`, `pnpm typecheck`, dan test yang relevan.
 
-## File yang mungkin disentuh
+## Catatan aktual sebelum implementasi
 
-Hanya file yang diperlukan setelah audit, terutama konfigurasi/komponen auth, session guard, endpoint reset password, audit hook/service, dan halaman forbidden. Jangan melakukan refactor drive-by pada domain lain.
+- Dashboard dan kartu pemulihan sudah ada, tetapi dashboard belum menampilkan Kas Utama, Total Piutang, atau feed transaksi.
+- API feed transaksi sudah mendukung pagination dan menyediakan `attachmentUrl`, tetapi belum dipakai oleh UI dashboard.
+- Lookup anggota dasar sudah ada, tetapi saldo bersih dan sisa piutang masih berupa placeholder.
+- Repository sudah memiliki perhitungan saldo anggota melalui `getMemberBalances` dan feed melalui `readMemberMutation`.
+- Kontrak `GET /api/public/members/[id]` perlu dipastikan mendukung data detail anggota dan mutasi sesuai scope di atas.

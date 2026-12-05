@@ -227,6 +227,8 @@ sequenceDiagram
 ### Proteksi endpoint
 
 - Guest menerima 401 dari session guard.
+- Role `member` menerima 403 untuk preview bukti.
+- Preview bukti hanya dapat dilakukan oleh `pengurus` dan `admin`; kontrol preview tidak ditampilkan pada dashboard.
 - Role yang tidak valid menerima 403.
 - driveId dibatasi karakter alfanumerik, _ , dan -.
 - File harus terdaftar pada tabel transactions.

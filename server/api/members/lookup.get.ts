@@ -6,6 +6,6 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const q = typeof query.q === 'string' ? query.q.trim() : ''
   if (q.length < 2) throw createError({ statusCode: 400, statusMessage: 'Pencarian minimal 2 karakter' })
-  const result = await listMembers({ q: q.slice(0, 80), status: 'ACTIVE', page: 1, limit: 10 })
+  const result = await listMembers({ q: q.slice(0, 80), page: 1, limit: 10 })
   return { items: result.items.map(({ id, name, status }) => ({ id, name, status })) }
 })

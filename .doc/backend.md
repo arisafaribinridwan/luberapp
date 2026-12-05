@@ -119,10 +119,10 @@ All server routes utilize **Zod validation** for runtime safety. Payload transak
 
 * `POST /api/admin/recovery/deficit`, `/api/admin/recovery/grants`, dan `/api/admin/recovery/allocations`: Endpoint admin untuk saldo awal defisit, hibah masuk, dan alokasi internal. Ketiganya memakai `Idempotency-Key`, reservation jurnal, rate limit, serta transaksi atomik. Hibah wajib memiliki satu attachment valid; alokasi memakai saldo hibah gabungan dan tidak mengubah rekening fisik. Koreksi dilakukan melalui `POST /api/admin/recovery/reversals` dengan actor, alasan, dan referensi transaksi asli.
 * `GET /api/public/transactions`: Mengembalikan feed transaksi setelah login.
-* `GET /api/public/members`: Mengembalikan daftar ringan anggota aktif (`id`, `name`) setelah login; data dibatasi sesuai role.
+* `GET /api/members/lookup?q=...`: Lookup nama/ID anggota untuk `pengurus` dan `admin`, mencakup status aktif maupun nonaktif; member tidak dapat memakai pencarian.
 * `GET /api/public/members/:id`: Mengembalikan profil ringkas dan riwayat mutasi setelah login; `member` hanya boleh melihat datanya sendiri.
 
-Implementasi Task 14 menempatkan query laporan di `server/repositories/report-repository.ts` dan aturan DTO di `server/services/report-service.ts`. Endpoint read menetapkan `Cache-Control: private, no-store`; DTO feed dan mutasi anggota tidak mengembalikan nomor telepon, akun jurnal mentah, atau URL Google Drive.
+Implementasi Task 14 menempatkan query laporan di `server/repositories/report-repository.ts` dan aturan DTO di `server/services/report-service.ts`. Endpoint read menetapkan `Cache-Control: private, no-store`; DTO feed dan mutasi anggota tidak mengembalikan nomor telepon, akun jurnal mentah, atau URL Google Drive. Dashboard hanya meminta lima transaksi terbaru. Preview attachment tidak tersedia melalui dashboard dan endpoint `/api/attachments/:driveId` hanya menerima role `pengurus` atau `admin`.
 
 ### 3.1.1 Admin Audit Log
 

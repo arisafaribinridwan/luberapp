@@ -2,7 +2,7 @@
 import type { MemberStatus } from '~~/server/database/schema/constants'
 
 type MemberResult = { id: string, name: string, status: MemberStatus }
-type MemberProfile = MemberResult
+type MemberProfile = MemberResult & { netSavings: number, remainingReceivable: number, transactions: Array<{ id: string, txDate: string, txType: string, amount: number }>, page: number, totalPages: number }
 
 useSeoMeta({ title: 'Data Anggota & Mutasi | Luber' })
 
@@ -28,12 +28,14 @@ const errorMessage = shallowRef('')
 let timer: ReturnType<typeof setTimeout> | undefined
 
 const ownProfile = shallowRef<MemberProfile | null>(null)
+const page = shallowRef(1)
 
 watch(role, async (currentRole) => {
   if (currentRole !== 'member') return
   try {
-    ownProfile.value = await $fetch<MemberProfile>('/api/members/me')
-    selected.value = ownProfile.value
+    const basic = await $fetch<MemberResult>('/api/members/me')
+    selected.value = basic
+    await loadDetail(basic.id)
   } catch {
     errorMessage.value = 'Profil anggota tidak dapat dimuat.'
   }
@@ -63,7 +65,21 @@ function choose(member: MemberResult) {
   selected.value = member
   query.value = `${member.name} · ${member.id}`
   results.value = []
+  loadDetail(member.id)
 }
+
+async function loadDetail(id: string) {
+  try {
+    ownProfile.value = await $fetch<MemberProfile>(`/api/public/members/${encodeURIComponent(id)}`, { query: { page: page.value, limit: 10 } })
+  } catch {
+    errorMessage.value = 'Detail anggota tidak dapat dimuat.'
+  }
+}
+watch(page, () => {
+  if (selected.value) loadDetail(selected.value.id)
+})
+const formatMoney = (value: number) => `Rp ${value.toLocaleString('id-ID')}`
+const formatDate = (value: string) => new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(new Date(value))
 </script>
 
 <template>
@@ -161,7 +177,7 @@ function choose(member: MemberResult) {
               Simpanan bersih
             </p>
             <p class="mt-1 text-sm font-bold text-slate-400">
-              Segera tersedia
+              {{ ownProfile ? formatMoney(ownProfile.netSavings) : 'Rp 0' }}
             </p>
           </div>
           <div class="rounded-lg bg-white p-3">
@@ -169,8 +185,49 @@ function choose(member: MemberResult) {
               Sisa piutang
             </p>
             <p class="mt-1 text-sm font-bold text-slate-400">
-              Segera tersedia
+              {{ ownProfile ? formatMoney(ownProfile.remainingReceivable) : 'Rp 0' }}
             </p>
+          </div>
+        </div>
+        <div
+          v-if="ownProfile"
+          class="mt-4"
+        >
+          <h3 class="text-sm font-bold text-slate-800">
+            Mutasi anggota
+          </h3><p
+            v-if="!ownProfile.transactions.length"
+            class="mt-2 text-xs text-slate-500"
+          >
+            Belum ada mutasi.
+          </p><div
+            v-else
+            class="divide-y divide-slate-200"
+          >
+            <div
+              v-for="tx in ownProfile.transactions"
+              :key="tx.id"
+              class="flex justify-between py-2 text-xs"
+            >
+              <span>{{ formatDate(tx.txDate) }} · {{ tx.txType }}</span><strong>{{ formatMoney(tx.amount) }}</strong>
+            </div>
+          </div><div
+            v-if="ownProfile.totalPages > 1"
+            class="mt-3 flex justify-end gap-2"
+          >
+            <UButton
+              size="xs"
+              :disabled="page <= 1"
+              @click="page--"
+            >
+              Sebelumnya
+            </UButton><UButton
+              size="xs"
+              :disabled="page >= ownProfile.totalPages"
+              @click="page++"
+            >
+              Berikutnya
+            </UButton>
           </div>
         </div>
       </div>

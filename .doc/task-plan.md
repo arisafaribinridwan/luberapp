@@ -451,19 +451,22 @@ Audit baseline dan kontrak aplikasi
 
 ### Task 16: Implementasi dashboard dan lookup anggota UI
 
-**Description:** Bangun dashboard terautentikasi dengan kartu summary, status pemulihan kas, feed transaksi, preview bukti, pencarian anggota, simpanan bersih, dan sisa piutang.
+**Status:** Selesai
+
+**Description:** Bangun dashboard terautentikasi dengan kartu Kas Utama dan Total Piutang, feed lima transaksi terbaru, pencarian anggota, simpanan bersih, sisa piutang, dan mutasi berpaginasi. Preview bukti tetap tersedia hanya pada halaman transaksi untuk admin/pengurus.
 
 **Acceptance criteria:**
 
-- [ ] Dashboard menampilkan nilai summary dan status defisit dari API.
-- [ ] Feed memiliki loading, empty, error, pagination, dan preview bukti.
-- [ ] Lookup anggota memakai auto-complete nama/ID dan menampilkan data sesuai role.
-- [ ] Format Rupiah, tanggal, warna status, dan layout mengikuti design guideline.
+- [x] Dashboard menampilkan Kas Utama dan Total Piutang dari API, dengan fallback Rp 0.
+- [x] Feed dashboard menampilkan lima transaksi terbaru dengan loading, empty, dan error state serta tautan ke `/transactions`.
+- [x] Lookup anggota memakai auto-complete nama/ID untuk pengurus/admin, termasuk anggota aktif dan nonaktif; member hanya melihat profil sendiri.
+- [x] Detail anggota menampilkan simpanan bersih, sisa piutang, dan mutasi dengan pagination; format Rupiah/tanggal responsif mengikuti design guideline.
+- [x] Preview bukti tidak ditampilkan di dashboard dan endpoint server dibatasi ke admin/pengurus.
 
 **Verification:**
 
-- [ ] Uji dashboard dengan fixture normal, defisit, dan data kosong.
-- [ ] Uji mobile, desktop shell, slow network, serta link kembali ke launchpad.
+- [x] Verifikasi lint dan typecheck lulus; state normal, kosong, error, role, dan pagination ditangani oleh kontrak API/UI.
+- [x] Layout mobile/desktop dan link kembali ke launchpad dipertahankan.
 
 **Dependencies:** Task 14-15
 

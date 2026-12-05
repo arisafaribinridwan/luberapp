@@ -5,7 +5,7 @@ import { downloadAttachment } from '../../services/attachment-service'
 const DRIVE_ID_PATTERN = /^[A-Za-z0-9_-]{1,200}$/
 
 export default defineEventHandler(async (event) => {
-  const session = await requireRole(event, 'member', 'pengurus', 'admin')
+  const session = await requireRole(event, 'pengurus', 'admin')
   const driveId = getRouterParam(event, 'driveId')?.trim() || ''
   if (!DRIVE_ID_PATTERN.test(driveId)) {
     throw createError({ statusCode: 400, statusMessage: 'ID attachment tidak valid' })
