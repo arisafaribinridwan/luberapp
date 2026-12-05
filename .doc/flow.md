@@ -6,7 +6,7 @@
 
 UI menggunakan pendekatan mobile-first. Jika dibuka pada viewport desktop, aplikasi tetap menampilkan shell dengan lebar maksimum seperti aplikasi mobile dan berada di tengah layar; komponen dapat memakai ruang desktop secara bertahap tanpa mengubah alur utama mobile.
 
-Halaman terautentikasi menggunakan layout Nuxt `app/layouts/default.vue` untuk header, navigasi bawah, dan slot konten. Konfigurasi judul serta tombol kembali diteruskan dari halaman melalui `definePageMeta` layout props. Halaman welcome, login, dan two-factor memakai `layout: false` karena memiliki shell publik sendiri.
+Halaman terautentikasi menggunakan layout Nuxt `app/layouts/default.vue` untuk header, navigasi bawah, dan slot konten. Konfigurasi judul serta tombol kembali diteruskan dari halaman melalui `definePageMeta` layout props. Halaman welcome, login, dan forbidden memakai `layout: false` karena memiliki shell publik sendiri.
 
 Aplikasi tersedia sebagai Progressive Web App (PWA) dan dapat dipasang dari browser melalui HTTPS. Saat aplikasi dibuka, service worker memuat asset shell yang sudah dicache, lalu alur autentikasi berjalan sebagai berikut:
 
@@ -22,6 +22,8 @@ Semua pengguna wajib melewati alur berikut:
 Login memakai email dan password untuk semua role. Pendaftaran mandiri tidak tersedia: admin membuat akun di panel pengguna dan menetapkan password. Pengguna yang lupa password perlu menghubungi admin.
 
 Tidak ada launchpad, dashboard, data, atau operasi aplikasi yang dapat diakses sebelum login. Welcome screen dapat diakses tanpa session. Saat offline, PWA hanya menampilkan shell atau halaman cache yang aman; pembacaan data terbaru dan seluruh operasi transaksi tetap memerlukan koneksi serta session aktif.
+
+Akun berstatus `INACTIVE` tidak dapat login atau memakai session/API yang sudah ada. User terautentikasi tanpa role yang sesuai melihat halaman forbidden/403 dan dapat kembali ke launchpad `/`.
 
 ### 1.1 Role-Based Navigation
 

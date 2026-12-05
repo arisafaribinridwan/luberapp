@@ -52,6 +52,9 @@ Pola ini mengikuti struktur direktori Nuxt untuk menjaga auto-import berdasarkan
 * Login berhasil melalui `POST /api/auth/login` mengarahkan client ke launchpad `/`. Session yang tidak valid mengarahkan client ke welcome screen `/`; API data tetap mengembalikan HTTP 401. Service worker hanya mencache asset shell dan response baca yang aman; response autentikasi, session, dan mutasi tidak boleh dicache.
 * Login menggunakan email dan password. Endpoint signup publik dinonaktifkan; hanya admin dapat membuat akun melalui endpoint admin Better Auth dan menetapkan password.
 * Pemulihan password dilakukan oleh admin setelah pengguna menghubungi admin. Aplikasi tidak mengirim tautan reset otomatis.
+* Reset password admin dicatat sebagai event audit dengan actor dan target; password tidak pernah masuk response atau metadata audit.
+* Status anggota `INACTIVE` memblokir login, session aktif, dan seluruh endpoint aplikasi.
+* Produk tidak menggunakan 2FA, trust device, backup code, atau challenge 2FA. Jalur plugin dan UI 2FA dinonaktifkan; tabel/migration lama dipertahankan untuk kompatibilitas.
 * Log aktivitas hanya boleh dibaca oleh `admin`. Pemeriksaan role dilakukan di server pada setiap request log; menyembunyikan menu di client saja tidak cukup.
 
 ## 2. Backend Implementation Pattern

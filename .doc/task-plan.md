@@ -421,26 +421,31 @@ Audit baseline dan kontrak aplikasi
 
 **Estimated scope:** Large (5+ files; pecah per endpoint)
 
-### Task 15: Implementasi login, manajemen akun admin, 2FA, dan launchpad UI final
+### Task 15: Improvement auth dan role guard
 
-**Description:** Selesaikan halaman auth berdasarkan flow, termasuk login email/password untuk semua role, pembuatan akun hanya dari panel admin, bantuan password melalui admin, challenge/setup 2FA, logout, session expired, dan launchpad dengan menu role-aware.
+**Status:** Selesai untuk scope improvement
+
+**Description:** Pertahankan auth, logout, launchpad, signup restriction, dan panel akun yang sudah berjalan. Nonaktifkan jalur 2FA, catat reset password admin, tegakkan status akun `INACTIVE`, dan sediakan UI forbidden/403 dengan guard halaman konsisten.
 
 **Acceptance criteria:**
 
-- [ ] Login dan logout mengarahkan sesuai flow.
-- [ ] 2FA setup, challenge, backup code, dan trust device mengikuti kemampuan Better Auth yang dipakai.
-- [ ] Launchpad menampilkan tautan hanya untuk role yang berhak.
-- [ ] Error auth dan expired session memiliki pesan yang dapat dipahami.
+- [x] Jalur UI/client/server 2FA dinonaktifkan; schema/migration lama dipertahankan tanpa penghapusan destruktif.
+- [x] Reset password admin menghasilkan audit log sukses dengan actor dan target tanpa menyimpan password.
+- [x] Akun `INACTIVE` ditolak saat login dan request API/session yang terautentikasi.
+- [x] Guest diarahkan ke welcome `/`, API guest menerima `401`, dan role yang salah menerima `403`.
+- [x] Halaman forbidden menyediakan tautan kembali ke launchpad `/`.
+- [x] Login, logout, launchpad, signup restriction, dan panel akun tetap dipertahankan.
 - [x] Signup publik ditolak dan admin dapat membuat akun dengan password.
 
 **Verification:**
 
-- [ ] Uji seluruh alur auth pada browser mobile dan desktop.
+- [x] `pnpm lint` dan `pnpm typecheck` lulus.
+- [ ] Uji browser login, akun nonaktif, reset password, dan forbidden pada mobile serta desktop.
 - [ ] Uji akses langsung route tanpa session dan setelah session expired.
 
 **Dependencies:** Tasks 2-4
 
-**Files likely touched:** `app/pages/login.vue`, `app/pages/admin/users.vue`, `app/pages/two-factor.vue`, `app/pages/index.vue`, `app/layouts/default.vue`
+**Files touched:** konfigurasi auth, middleware account/route, halaman forbidden, endpoint reset password, serta komponen/halaman 2FA yang dinonaktifkan.
 
 **Estimated scope:** Medium (3-5 files)
 

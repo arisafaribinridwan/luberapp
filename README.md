@@ -13,7 +13,7 @@ pnpm db:seed
 pnpm dev
 ```
 
-Server development tersedia di `http://localhost:3000`. Login memakai email/password; pendaftaran mandiri dinonaktifkan. Buat akun admin awal dengan `pnpm exec auth create-admin --config auth.ts`, lalu buat pengguna di `/admin/users` (role awal `member`). Admin menetapkan password saat membuat akun. Jika pengguna lupa password, mereka perlu menghubungi admin. Halaman `/security` menyediakan setup 2FA dengan kunci manual dan kode cadangan.
+Server development tersedia di `http://localhost:3000`. Login memakai email/password; pendaftaran mandiri dinonaktifkan. Buat akun admin awal dengan `pnpm exec auth create-admin --config auth.ts`, lalu buat pengguna di `/admin/users` (role awal `member`). Admin menetapkan atau mereset password setelah pengguna menghubungi admin. Produk tidak menggunakan 2FA atau trust device.
 
 Jika schema auth berubah, jalankan `pnpm exec auth generate --config auth.ts --output server/database/schema/auth.ts -y`, lalu `pnpm db:generate` dan `pnpm db:migrate`. Migration yang sudah diterapkan harus dipertahankan sebagai riwayat.
 
