@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import type { RecoverySummary } from '../../../shared/types/recovery'
+
 useSeoMeta({ title: 'Dashboard Keuangan | Luber' })
+
+const { data: summary, pending, error } = await useFetch<RecoverySummary>('/api/public/summary')
 
 definePageMeta({
   layout: {
@@ -17,7 +21,29 @@ definePageMeta({
 <template>
   <div>
     <div class="px-5 py-6">
-      <div class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs text-center">
+      <div
+        v-if="pending"
+        class="rounded-2xl border border-slate-200/90 bg-white p-6 text-sm text-slate-500"
+      >
+        Memuat ringkasan pemulihan...
+      </div>
+      <div
+        v-else-if="error"
+        class="rounded-2xl border border-red-100 bg-red-50 p-6 text-sm text-red-700"
+      >
+        Ringkasan pemulihan tidak dapat dimuat.
+      </div>
+      <RecoverySummaryCards
+        v-else-if="summary"
+        :summary="summary"
+      />
+      <div
+        v-else
+        class="rounded-2xl border border-slate-200/90 bg-white p-6 text-sm text-slate-500"
+      >
+        Belum ada data pemulihan defisit.
+      </div>
+      <div class="mt-4 rounded-2xl border border-slate-200/90 bg-white p-6 text-center">
         <div class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-[#2A41CB]">
           <UIcon
             name="i-lucide-layout-dashboard"
@@ -28,7 +54,7 @@ definePageMeta({
           Dashboard Keuangan Komunitas
         </h2>
         <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
-          Modul dashboard terautentikasi (Kas Utama, Piutang Anggota, Modal Hibah, dan Status Pemulihan Defisit) akan diimplementasikan pada <strong>Task 16</strong>.
+          Ringkasan ini menghitung defisit awal, hibah yang sudah dialokasikan, sisa defisit, dan sisa hibah langsung dari jurnal.
         </p>
 
         <NuxtLink

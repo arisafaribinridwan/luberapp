@@ -1,149 +1,74 @@
-# Rencana Perbaikan Alur Upload Attachment
+# Validasi Final Task 12: Saldo Awal Defisit dan Pemulihan Hibah
+
+Dokumen ini adalah sumber kebenaran implementasi Task 12. Jika dokumen lama berbeda, keputusan di sini yang dipakai untuk implementasi dan pengujian.
 
 ## Tujuan
 
-Memastikan transaksi hanya mengunggah bukti setelah validasi bisnis selesai, menjaga error utama saat cleanup gagal, dan menyediakan kontrak cleanup yang dapat diulang secara idempotent.
+Menyediakan alur terproteksi untuk mencatat saldo awal kas minus, mencatat penerimaan hibah, dan mengalokasikan saldo hibah untuk menutup defisit. Seluruh perubahan harus atomik, idempotent, dapat diaudit, dan tidak mengubah saldo rekening fisik saat alokasi internal.
 
-## Ruang lingkup
+## Endpoint
 
-- Perubahan service transaksi dan attachment.
-- Validasi lintas entity sebelum akses Google Drive.
-- Error terstruktur untuk kegagalan persistensi dan cleanup.
-- Pencatatan serta pemrosesan ulang cleanup yang gagal.
-- Unit test untuk setiap jalur sukses dan gagal.
+Semua endpoint memerlukan session valid dan role `admin`.
 
-Status `PENDING` untuk transaksi dan resumable upload tidak termasuk tahap awal karena belum diperlukan oleh flow synchronous dengan batas file 10 MiB.
+- `POST /api/admin/recovery/deficit` — membuat `SALDO_AWAL_DEFISIT`.
+- `POST /api/admin/recovery/grants` — membuat `HIBAH_MASUK`.
+- `POST /api/admin/recovery/allocations` — membuat `ALOKASI_HIBAH_PENUTUP_DEFISIT`.
 
-## Tahap implementasi
+Route hanya memvalidasi request, memanggil service, dan mengembalikan DTO/error terstruktur. Query Drizzle dan aturan bisnis berada di repository/service.
 
-### 1. Petakan kontrak dan dependency
+## Kontrak dan aturan umum
 
-- Tinjau route transaksi, transaction service, repository, `attachment-service`, dan schema transaksi.
-- Tetapkan tipe input validasi bisnis dan tipe hasil upload.
-- Tetapkan kode error server yang tidak membocorkan detail internal.
+- Payload mengikuti schema di `.doc/backend.md`.
+- `amount` adalah integer Rupiah positif. Alokasi parsial boleh dilakukan berulang sampai saldo hibah atau defisit menjadi nol.
+- `txDate` tidak boleh berada di masa depan; `description` wajib dan mengikuti batas Task 11.
+- `meetingReference` wajib untuk saldo awal dan alokasi, panjang 1–200 karakter.
+- Hanya `HIBAH_MASUK` yang wajib memiliki tepat satu attachment valid dari Task 10 sebelum commit. Saldo awal dan alokasi tidak wajib attachment.
+- Semua mutation memakai `Idempotency-Key`, reservation unik, rate limit, dan atomic transaction/locking seperti Task 11. Request key yang sama dengan payload berbeda menghasilkan `409`; request paralel tidak boleh melewati saldo yang tersedia.
+- Transaksi tidak boleh diedit atau dihapus. Koreksi dilakukan melalui transaksi reversal yang mereferensikan transaksi asli, memiliki actor, timestamp, audit log, dan mengikuti guard yang sama.
+- Kegagalan pada langkah mana pun melakukan rollback sehingga tidak ada transaksi, jurnal, saldo, atau audit log parsial.
 
-**Verifikasi:** semua aturan bisnis dan pemanggilan Google Drive memiliki owner layer yang jelas; route tidak mengakses database secara langsung.
+## Aturan hibah (perubahan global)
 
-### 2. Pindahkan validasi bisnis sebelum upload
+- `HIBAH_MASUK` tetap wajib menyimpan `fundPurpose` (`PENUTUPAN_DEFISIT`, `MODAL_PUTAR`, atau `OPERASIONAL`) sebagai informasi tujuan.
+- Nilai `fundPurpose` tidak membatasi pemakaian. Hibah dengan tujuan apa pun boleh dipakai untuk alokasi penutupan defisit.
+- Alokasi menggunakan saldo hibah gabungan. `relatedTransactionId` tidak wajib menunjuk satu penerimaan hibah tertentu dan tidak boleh mengharuskan ownership terhadap satu transaksi.
 
-- Validasi member, role, rekening aktif, arah transaksi, saldo, referensi terkait, dan aturan khusus transaksi.
-- Jalankan validasi tersebut sebelum `persistWithAttachment()`.
-- Pertahankan pemeriksaan atomik di dalam transaksi database untuk data yang dapat berubah karena request bersamaan.
+## Jurnal dan saldo
 
-**Verifikasi:** request bisnis tidak valid tidak memanggil Google Drive dan tidak membuat file orphan.
+- `SALDO_AWAL_DEFISIT`: Debit `3-1002 Akumulasi Defisit Kas`, Kredit `1-1001 Kas & Bank Utama`. `amount` adalah nilai absolut defisit dan membuat saldo kas utama negatif.
+- `HIBAH_MASUK`: Debit `1-1001`, Kredit `3-1001 Modal Hibah`. Penerimaan dana harus memiliki rekening tujuan aktif dan bukti valid.
+- `ALOKASI_HIBAH_PENUTUP_DEFISIT`: Debit `3-1001`, Kredit `3-1002`. Operasi internal ini tidak mengubah saldo rekening fisik.
+- Alokasi ditolak jika nominal melebihi defisit tersisa atau saldo hibah tersedia.
+- Hanya satu saldo awal aktif yang boleh ada pada periode setup. Pembuatan ulang hanya melalui reversal yang sah.
 
-### 3. Perkuat error gabungan
+## Dashboard
 
-- Bedakan error persistensi asli dari error cleanup.
-- Buat error internal yang menyimpan `originalError`, `cleanupError`, `attachmentDriveId`, dan `cleanupRequired`.
-- Petakan ke response client yang aman dengan kode `TRANSACTION_SAVE_AND_CLEANUP_FAILED`.
-- Catat detail lengkap di server log atau monitoring tanpa secret dan isi file.
+- Defisit awal = nilai `SALDO_AWAL_DEFISIT` setelah memperhitungkan reversal.
+- Defisit tertutup = total alokasi hibah setelah memperhitungkan reversal.
+- Sisa defisit = `max(0, defisit awal - defisit tertutup)`.
+- Sisa hibah = total `HIBAH_MASUK` dikurangi total alokasi, setelah memperhitungkan reversal.
+- Status `Defisit Tertutup` hanya jika sisa defisit sama dengan nol.
 
-**Verifikasi:** error database tetap dapat ditelusuri ketika delete Drive juga gagal; client tidak menerima stack trace atau credential.
+## Acceptance criteria
 
-### 4. Implementasikan kontrak retry cleanup
+- Admin dapat membuat tepat satu saldo awal defisit dengan `meetingReference` valid.
+- Penerimaan hibah dengan salah satu dari tiga `fundPurpose` tersimpan; semua tujuan dapat dialokasikan untuk defisit.
+- Alokasi gabungan dapat dilakukan parsial/berulang dan tidak pernah melewati defisit tersisa maupun saldo hibah.
+- Alokasi tidak mengubah saldo rekening fisik.
+- Guest, `member`, dan `pengurus` menerima `403` untuk ketiga mutation.
+- Transaksi, jurnal, audit log, dan saldo konsisten setelah sukses; semuanya rollback saat terjadi kegagalan.
+- Koreksi hanya melalui reversal; tidak ada edit/delete transaksi asli.
 
-- Tambahkan penyimpanan pekerjaan cleanup dengan status `pending`, `processing`, `completed`, dan `failed`, atau integrasikan durable queue yang sudah tersedia.
-- Simpan `driveFileId`, jumlah retry, error terakhir, waktu retry berikutnya, dan timestamp.
-- Buat worker atau reconciliation job dengan backoff, lease/timeout, batas retry, dan logging.
-- Perlakukan delete `404` sebagai sukses.
-- Pastikan retry idempotent dan tidak membuat atau mengubah transaksi baru.
-- Sediakan fallback durable log atau queue eksternal jika database tidak tersedia saat pencatatan.
+## Verification
 
-**Verifikasi:** cleanup yang gagal dapat diproses ulang, worker crash tidak meninggalkan pekerjaan berstatus `processing` selamanya, dan file yang sudah terhapus tidak menyebabkan kegagalan ulang.
+- Uji role guard dan validasi payload untuk ketiga endpoint.
+- Uji saldo awal tunggal, duplicate setup, dan reversal.
+- Uji hibah untuk ketiga tujuan, attachment wajib, upload gagal, dan rollback.
+- Uji alokasi penuh, parsial berulang, hibah habis, defisit habis, nominal melebihi batas, dan request paralel.
+- Uji idempotency key: pengulangan payload sama, payload berbeda, reservation race, serta rate limit.
+- Uji bahwa alokasi tidak mengubah saldo rekening fisik dan rumus dashboard menghasilkan empat metrik yang benar.
+- Jalankan `pnpm test`, `pnpm typecheck`, dan `pnpm lint`.
 
-### 5. Tambahkan pengujian
+## Files likely touched
 
-- Validasi bisnis gagal sebelum upload.
-- Upload gagal sebelum callback persist.
-- Persistensi gagal dan cleanup berhasil.
-- Persistensi gagal dan cleanup gagal.
-- Retry berhasil setelah kegagalan sementara.
-- Delete `404` dianggap selesai.
-- Retry dijalankan dua kali tanpa efek samping tambahan.
-
-**Verifikasi:** `pnpm test` lulus dan mock Google Drive memastikan tidak ada request upload pada kasus validasi bisnis yang gagal.
-
-### 6. Dokumentasi dan operasional
-
-- Sinkronkan kontrak error dan retry dengan `.doc/upload.md`.
-- Dokumentasikan cara menjalankan worker/reconciliation job.
-- Tambahkan metrik atau alert untuk pekerjaan cleanup `failed` dan `ATTACHMENT_CLEANUP_FAILED`.
-
-**Verifikasi:** operator dapat menemukan, memantau, dan menjalankan ulang cleanup yang gagal tanpa mengubah data transaksi secara manual.
-
-## Urutan prioritas
-
-1. Validasi bisnis sebelum upload.
-2. Error gabungan dan logging aman.
-3. Penyimpanan serta worker retry cleanup.
-4. Pengujian dan dokumentasi operasional.
-
----
-
-## Task 11 — Service transaksi cash in/cash out
-
-Dokumen ini adalah hasil validasi kebutuhan Task 11. Implementasi kode belum termasuk di sini. Implementer wajib mengikuti keputusan berikut dan tidak menambahkan perilaku bisnis tanpa keputusan baru.
-
-### Scope dan akses
-
-Task 11 hanya mencakup `HIBAH_MASUK`, `SIMPANAN_MASUK`, `PENARIKAN_SIMPANAN`, `PENCAIRAN_PINJAMAN`, `ANGSURAN_PINJAMAN`, dan `BEBAN_OPERASIONAL`. Tipe transfer, saldo awal defisit, dan alokasi hibah ditunda ke Task 12–13.
-
-Semua tipe dapat dibuat role `pengurus` dan `admin`; role `member` menerima HTTP `403`. Transaksi berhasil menyimpan `createdById` dari session actor dan mencatat audit `TRANSACTION_CREATED`.
-
-### Payload umum
-
-Endpoint: `POST /api/admin/transactions`.
-
-- `amount` integer Rupiah tanpa desimal, minimum `1`, maksimum `100_000_000`.
-- `txDate` format `YYYY-MM-DD`, tidak boleh tanggal masa depan, dan boleh lebih lama daripada transaksi sebelumnya.
-- `description` wajib, tidak kosong, maksimum 100 karakter.
-- `createdById` tidak boleh dipercaya dari payload; ambil dari session server.
-- Semua payload divalidasi dengan Zod.
-
-| Tipe | `memberId` | Rekening wajib | `fundPurpose` |
-|---|---|---|---|
-| `HIBAH_MASUK` | Opsional | `destinationAccount` | Wajib |
-| `SIMPANAN_MASUK` | Wajib | `destinationAccount` | Dilarang |
-| `PENARIKAN_SIMPANAN` | Wajib | `sourceAccount` | Dilarang |
-| `PENCAIRAN_PINJAMAN` | Wajib | `sourceAccount` | Dilarang |
-| `ANGSURAN_PINJAMAN` | Wajib | `destinationAccount` | Dilarang |
-| `BEBAN_OPERASIONAL` | Dilarang | `sourceAccount` | Dilarang |
-
-`fundPurpose` untuk hibah hanya boleh `PENUTUPAN_DEFISIT`, `MODAL_PUTAR`, atau `OPERASIONAL`. `memberId` yang dikirim atau diwajibkan harus menunjuk anggota `ACTIVE`; anggota tidak ditemukan atau `INACTIVE` ditolak HTTP `400` dengan pesan jelas.
-
-Rekening harus ada dan `ACTIVE`; rekening `INACTIVE` ditolak HTTP `400`. Saldo rekening baru adalah `0`. Saldo = total dana masuk melalui `destinationAccount` dikurangi total dana keluar melalui `sourceAccount`. Cash out ditolak HTTP `409` bila saldo sumber lebih kecil dari nominal.
-
-### Jurnal wajib
-
-| Tipe | Debit | Kredit |
-|---|---|---|
-| `HIBAH_MASUK` | `1-1001` | `3-1001` |
-| `SIMPANAN_MASUK` | `1-1001` | `2-1001` |
-| `PENARIKAN_SIMPANAN` | `2-1001` | `1-1001` |
-| `PENCAIRAN_PINJAMAN` | `1-1002` | `1-1001` |
-| `ANGSURAN_PINJAMAN` | `1-1001` | `1-1002` |
-| `BEBAN_OPERASIONAL` | `5-1001` | `1-1001` |
-
-Baris jurnal menyimpan tipe, tanggal, nominal, keterangan, debit/kredit, rekening fisik, anggota bila berlaku, attachment, actor, dan timestamp; baris immutable setelah dibuat.
-
-### Attachment dan atomicity
-
-Semua tipe wajib tepat satu attachment valid. Validasi mengikuti Task 10 (nama, MIME, magic bytes, ukuran, dan kredensial Drive). Upload harus selesai sebelum persistensi. Kegagalan validasi/upload tidak membuat baris transaksi. Jika persistensi gagal setelah upload, cleanup Task 10 dijalankan dan error persistensi asli dipertahankan. Jurnal, saldo, dan audit harus konsisten tanpa transaksi parsial.
-
-### Idempotensi dan rate limit
-
-- `Idempotency-Key` wajib pada endpoint.
-- Tambahkan Redis dependency dan runtime config `REDIS_URL`; Pinia tidak digunakan untuk state idempotensi backend.
-- Simpan hasil idempotensi 24 jam.
-- Key sama + payload sama mengembalikan hasil pertama tanpa baris baru.
-- Key sama + payload berbeda menghasilkan HTTP `409 Conflict`.
-- Rate limit per user: maksimum 10 request per 1 menit; pelanggaran HTTP `429`.
-- Frontend menonaktifkan submit selama request dan memakai `AbortController`.
-- Backend memakai lock/transaction database dan unique constraint untuk race condition.
-- Jika Redis tidak tersedia/terkonfigurasi, request transaksi ditolak sebagai error konfigurasi server.
-
-### Verification
-
-Uji enam tipe, seluruh validasi field, anggota/rekening/saldo, jurnal, attachment dan cleanup, atomicity, role, idempotensi (termasuk concurrent request dan expiry 24 jam), Redis unavailable, serta rate limit. Jalankan `pnpm test`, `pnpm typecheck`, dan `pnpm lint`.
-
+`server/validation/recovery.ts`, `server/services/recovery-service.ts`, `server/repositories/transaction-repository.ts`, `server/api/admin/recovery/deficit.post.ts`, `server/api/admin/recovery/grants.post.ts`, `server/api/admin/recovery/allocations.post.ts`, `shared/types/recovery.ts`, serta schema/migration dan test yang diperlukan.

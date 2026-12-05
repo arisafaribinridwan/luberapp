@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 import { user } from './auth'
 import {
   FUND_PURPOSES,
@@ -23,11 +23,13 @@ export const transaction = sqliteTable(
     description: text('description').notNull(),
     meetingReference: text('meeting_reference'),
     relatedTransactionId: text('related_transaction_id'),
+    reversalOfTransactionId: text('reversal_of_transaction_id'),
+    reversalReason: text('reversal_reason'),
     memberId: text('member_id').references(() => member.id, { onDelete: 'restrict' }),
     destinationAccount: text('destination_account').references(() => manualAccount.id, { onDelete: 'restrict' }),
     sourceAccount: text('source_account').references(() => manualAccount.id, { onDelete: 'restrict' }),
-    attachmentUrl: text('attachment_url').notNull(),
-    attachmentDriveId: text('attachment_drive_id').notNull(),
+    attachmentUrl: text('attachment_url'),
+    attachmentDriveId: text('attachment_drive_id'),
     createdById: text('created_by_id').notNull().references(() => user.id, { onDelete: 'restrict' }),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
@@ -38,6 +40,8 @@ export const transaction = sqliteTable(
     index('transaction_date_idx').on(table.txDate),
     index('transaction_member_idx').on(table.memberId),
     index('transaction_related_idx').on(table.relatedTransactionId),
+    index('transaction_reversal_idx').on(table.reversalOfTransactionId),
+    uniqueIndex('transaction_reversal_unique').on(table.reversalOfTransactionId),
     index('transaction_destination_account_idx').on(table.destinationAccount),
     index('transaction_source_account_idx').on(table.sourceAccount),
     index('transaction_created_by_idx').on(table.createdById)

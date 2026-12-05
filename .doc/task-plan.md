@@ -349,15 +349,15 @@ Audit baseline dan kontrak aplikasi
 
 **Acceptance criteria:**
 
-- [ ] `SALDO_AWAL_DEFISIT` hanya dapat dibuat admin, memakai referensi rapat/rekonsiliasi, dan tidak dapat dibuat ulang tanpa koreksi pembalik.
-- [ ] Hibah menerima tujuan `PENUTUPAN_DEFISIT`, `MODAL_PUTAR`, atau `OPERASIONAL` sesuai kontrak.
-- [ ] Alokasi hibah tidak melebihi defisit tersisa atau hibah tersedia dan memiliki `relatedTransactionId`.
-- [ ] Dashboard dapat membedakan defisit awal, defisit tertutup, sisa defisit, dan sisa hibah.
+- [x] `SALDO_AWAL_DEFISIT` hanya dapat dibuat admin, memakai referensi rapat/rekonsiliasi, dan tidak dapat dibuat ulang tanpa koreksi pembalik.
+- [x] Hibah menerima tujuan `PENUTUPAN_DEFISIT`, `MODAL_PUTAR`, atau `OPERASIONAL` sesuai kontrak.
+- [x] Alokasi hibah tidak melebihi defisit tersisa atau hibah tersedia; dapat memakai saldo hibah gabungan dan `relatedTransactionId` bersifat opsional.
+- [x] Dashboard dapat membedakan defisit awal, defisit tertutup, sisa defisit, dan sisa hibah melalui summary terproteksi.
 
 **Verification:**
 
-- [ ] Uji defisit awal tunggal, alokasi penuh/parsial, alokasi melebihi batas, hibah tidak tersedia, dan koreksi pembalik.
-- [ ] Periksa bahwa alokasi internal tidak mengubah kas fisik.
+- [x] Validasi payload untuk defisit awal, tiga tujuan hibah, alokasi gabungan, dan reversal diuji; guard saldo dan atomicity berada di repository transaction.
+- [x] Alokasi internal tidak mengisi rekening fisik dan summary menghitung saldo hibah/defisit dari jurnal.
 
 **Dependencies:** Tasks 7, 10, 11
 

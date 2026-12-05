@@ -205,8 +205,10 @@ export const transactions = sqliteTable('transactions', {
   destinationAccount: text('destination_account'), // Wajib diisi saat Transaksi Masuk (Rekening Tujuan)
   sourceAccount: text('source_account'),          // Wajib diisi saat Transaksi Keluar (Rekening Asal)
 
-  attachmentUrl: text('attachment_url').notNull(), // Google Drive View URL
-  attachmentDriveId: text('attachment_drive_id').notNull(), // Google Drive File ID
+  attachmentUrl: text('attachment_url'), // Google Drive View URL; wajib untuk HIBAH_MASUK dan cash transaction
+  attachmentDriveId: text('attachment_drive_id'), // Google Drive File ID
+  reversalOfTransactionId: text('reversal_of_transaction_id'),
+  reversalReason: text('reversal_reason'),
   createdById: text('created_by_id').references(() => users.id),
   createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(CURRENT_TIMESTAMP)`)
 })
@@ -232,6 +234,8 @@ export const auditLog = sqliteTable('audit_logs', {
 `HIBAH_MASUK` mencatat dana yang benar-benar diterima dengan Debit `1-1001` dan Kredit `3-1001`. Jika dana tersebut dipakai untuk menutup defisit, `ALOKASI_HIBAH_PENUTUP_DEFISIT` mencatat Debit `3-1001` dan Kredit `3-1002`, tanpa perubahan rekening fisik. `relatedTransactionId` menghubungkan alokasi dengan penerimaan hibah. Sisa pada `3-1001` adalah modal hibah yang belum dialokasikan.
 
 Validasi database/service harus menjaga bahwa alokasi hibah tidak melebihi defisit yang tersisa dan hibah yang tersedia. Saldo awal defisit hanya boleh dibuat satu kali pada periode setup; koreksi memakai transaksi pembalik dan audit trail.
+
+Endpoint recovery admin menyimpan `SALDO_AWAL_DEFISIT`, `HIBAH_MASUK`, dan `ALOKASI_HIBAH_PENUTUP_DEFISIT` dalam transaksi atomik. Bukti Drive wajib untuk hibah, sedangkan saldo awal dan alokasi internal tidak mengubah rekening fisik dan tidak memerlukan attachment. Koreksi tidak mengubah baris asli; service membuat baris reversal dengan debit/kredit dibalik dan `reversalOfTransactionId`.
 
 ### 3.2 Rekening Manual & Audit Trail Fisik
 

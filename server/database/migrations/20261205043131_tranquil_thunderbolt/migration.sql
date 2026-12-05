@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `transaction_reversal_unique` ON `transactions` (`reversal_of_transaction_id`);

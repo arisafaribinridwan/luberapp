@@ -113,6 +113,8 @@ All server routes utilize **Zod validation** for runtime safety. Payload transak
 ### 3.1 Authenticated Read Routes
 
 * `GET /api/public/summary`: Mengembalikan ringkasan saldo kas, piutang, hibah, defisit awal, hibah yang sudah dialokasikan untuk penutupan, sisa defisit, dan sisa modal hibah setelah `requireUserSession`; route tetap bernama public untuk kompatibilitas, tetapi tidak anonim.
+
+* `POST /api/admin/recovery/deficit`, `/api/admin/recovery/grants`, dan `/api/admin/recovery/allocations`: Endpoint admin untuk saldo awal defisit, hibah masuk, dan alokasi internal. Ketiganya memakai `Idempotency-Key`, reservation jurnal, rate limit, serta transaksi atomik. Hibah wajib memiliki satu attachment valid; alokasi memakai saldo hibah gabungan dan tidak mengubah rekening fisik. Koreksi dilakukan melalui `POST /api/admin/recovery/reversals` dengan actor, alasan, dan referensi transaksi asli.
 * `GET /api/public/transactions`: Mengembalikan feed transaksi setelah login.
 * `GET /api/public/members`: Mengembalikan daftar ringan anggota aktif (`id`, `name`) setelah login; data dibatasi sesuai role.
 * `GET /api/public/members/:id`: Mengembalikan profil ringkas dan riwayat mutasi setelah login; `member` hanya boleh melihat datanya sendiri.
