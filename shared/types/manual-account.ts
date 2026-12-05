@@ -1,4 +1,4 @@
-import type { ManualAccountStatus } from '~~/server/database/schema/constants'
+export type ManualAccountStatus = 'ACTIVE' | 'INACTIVE'
 
 export type ManualAccountDto = {
   id: string

@@ -17,5 +17,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: `${issue?.path.join('.') || 'query'}: ${issue?.message ?? 'tidak valid'}` })
   }
   setHeader(event, 'Cache-Control', 'private, no-store')
-  return listManualAccounts(parsed.data)
+  const result = await listManualAccounts(parsed.data)
+  return { ...result, items: result.items.map(({ id, name, accountNumber, holderName, status, createdAt, updatedAt }) => ({ id, name, accountNumber, holderName, status, createdAt, updatedAt })) }
 })

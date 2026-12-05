@@ -1,4 +1,4 @@
-import type { MemberStatus } from '~~/server/database/schema/constants'
+export type MemberStatus = 'ACTIVE' | 'INACTIVE'
 
 export type MemberDto = {
   id: string

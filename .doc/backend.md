@@ -119,6 +119,8 @@ All server routes utilize **Zod validation** for runtime safety. Payload transak
 * `GET /api/public/members`: Mengembalikan daftar ringan anggota aktif (`id`, `name`) setelah login; data dibatasi sesuai role.
 * `GET /api/public/members/:id`: Mengembalikan profil ringkas dan riwayat mutasi setelah login; `member` hanya boleh melihat datanya sendiri.
 
+Implementasi Task 14 menempatkan query laporan di `server/repositories/report-repository.ts` dan aturan DTO di `server/services/report-service.ts`. Endpoint read menetapkan `Cache-Control: private, no-store`; DTO feed dan mutasi anggota tidak mengembalikan nomor telepon, akun jurnal mentah, atau URL Google Drive.
+
 ### 3.1.1 Admin Audit Log
 
 * `GET /api/admin/audit-logs`: Mengembalikan log secara *read-only* untuk `admin`, diurutkan dari yang terbaru. Endpoint menerima filter sederhana `from`, `to`, `eventType`, `actorId`, serta `page` dan `limit` bila pagination diperlukan.

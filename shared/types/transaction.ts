@@ -1,6 +1,6 @@
 export type CashTransactionType = 'HIBAH_MASUK' | 'SIMPANAN_MASUK' | 'PENARIKAN_SIMPANAN' | 'PENCAIRAN_PINJAMAN' | 'ANGSURAN_PINJAMAN' | 'BEBAN_OPERASIONAL'
 export type RecoveryTransactionType = 'SALDO_AWAL_DEFISIT' | 'ALOKASI_HIBAH_PENUTUP_DEFISIT'
-export type TransactionType = CashTransactionType | RecoveryTransactionType
+export type TransactionType = CashTransactionType | RecoveryTransactionType | 'TRANSFER_ANTAR_REKENING'
 export type FundPurpose = 'PENUTUPAN_DEFISIT' | 'MODAL_PUTAR' | 'OPERASIONAL'
 
 export interface TransactionAttachmentInput {

@@ -9,7 +9,7 @@
 - [design_guideline.md](design_guideline.md)
 - [nuxt-better-auth-libsql-drizzle-guide.md](nuxt-better-auth-libsql-drizzle-guide.md)
 
-**Status:** Task 1, Task 2, dan Task 3 selesai; hasil audit awal ada di [task-1-baseline.md](task-1-baseline.md)
+**Status:** Task 1-14 selesai; hasil audit awal ada di [task-1-baseline.md](task-1-baseline.md)
 
 **Task list target:** Checklist dalam dokumen ini menjadi daftar kerja utama untuk implementasi aplikasi.
 
