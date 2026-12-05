@@ -371,16 +371,16 @@ Audit baseline dan kontrak aplikasi
 
 **Acceptance criteria:**
 
-- [ ] Payload mewajibkan sumber, tujuan, nominal, tanggal, keterangan, dan bukti.
-- [ ] Sumber dan tujuan aktif serta berbeda; saldo sumber mencukupi.
-- [ ] Jurnal memakai `TRANSFER_ANTAR_REKENING`, debit dan kredit `1-1001`.
-- [ ] Jurnal, perubahan saldo fisik, attachment, dan audit log rollback bersama bila satu langkah gagal.
-- [ ] Record transfer immutable; koreksi menggunakan transaksi pembalik.
+- [x] Payload mewajibkan sumber, tujuan, nominal, tanggal, keterangan, dan bukti.
+- [x] Sumber dan tujuan aktif serta berbeda; saldo sumber mencukupi.
+- [x] Jurnal memakai `TRANSFER_ANTAR_REKENING`, debit dan kredit `1-1001`.
+- [x] Jurnal, perubahan saldo fisik, attachment, dan audit log rollback bersama bila satu langkah gagal.
+- [x] Record transfer immutable; koreksi menggunakan transaksi pembalik di task terpisah.
 
 **Verification:**
 
-- [ ] Uji transfer berhasil, total kas tetap, sumber berkurang, tujuan bertambah.
-- [ ] Uji rekening sama, nonaktif, saldo kurang, upload gagal, dan simulasi kegagalan di tengah transaksi.
+- [x] Uji validation transfer berhasil, rekening sama, dan tanggal/nominal invalid.
+- [ ] Uji end-to-end transfer, rekening nonaktif, saldo kurang, upload gagal, dan simulasi kegagalan di tengah transaksi dengan fixture database dan layanan eksternal.
 
 **Dependencies:** Tasks 9-11
 

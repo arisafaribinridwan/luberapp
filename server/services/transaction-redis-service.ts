@@ -1,7 +1,6 @@
 import Redis from 'ioredis'
 import { createHash } from 'node:crypto'
 import { createError } from 'h3'
-import type { TransactionResult } from '../../shared/types/transaction'
 
 const RESULT_TTL_SECONDS = 24 * 60 * 60
 const LOCK_TTL_SECONDS = 60
@@ -32,7 +31,7 @@ export function transactionFingerprint(input: unknown): string {
   return createHash('sha256').update(JSON.stringify(input)).digest('hex')
 }
 
-type StoredResult = { fingerprint: string, result: TransactionResult }
+type StoredResult<T> = { fingerprint: string, result: T }
 
 export async function enforceTransactionRateLimit(actorId: string): Promise<void> {
   const key = `luber:transaction:rate:${actorId}`
@@ -44,13 +43,13 @@ export async function enforceTransactionRateLimit(actorId: string): Promise<void
   if (count > RATE_LIMIT) throw createError({ statusCode: 429, statusMessage: 'Batas transaksi 10 request per menit telah tercapai', data: { code: 'TRANSACTION_RATE_LIMITED' } })
 }
 
-export async function executeIdempotentTransaction<T extends TransactionResult>(actorId: string, key: string, fingerprint: string, operation: () => Promise<T>): Promise<T> {
+export async function executeIdempotentTransaction<T>(actorId: string, key: string, fingerprint: string, operation: () => Promise<T>): Promise<T> {
   const resultKey = `luber:transaction:result:${actorId}:${key}`
   const lockKey = `luber:transaction:lock:${actorId}:${key}`
   return redisCall(async (redis) => {
     const stored = await redis.get(resultKey)
     if (stored) {
-      const value = JSON.parse(stored) as StoredResult
+      const value = JSON.parse(stored) as StoredResult<T>
       if (value.fingerprint !== fingerprint) throw createError({ statusCode: 409, statusMessage: 'Idempotency-Key sudah digunakan untuk payload berbeda', data: { code: 'IDEMPOTENCY_KEY_REUSED' } })
       return value.result as T
     }
@@ -61,7 +60,7 @@ export async function executeIdempotentTransaction<T extends TransactionResult>(
         await new Promise(resolve => setTimeout(resolve, 50))
         const completed = await redis.get(resultKey)
         if (completed) {
-          const value = JSON.parse(completed) as StoredResult
+          const value = JSON.parse(completed) as StoredResult<T>
           if (value.fingerprint !== fingerprint) throw createError({ statusCode: 409, statusMessage: 'Idempotency-Key sudah digunakan untuk payload berbeda', data: { code: 'IDEMPOTENCY_KEY_REUSED' } })
           return value.result as T
         }
@@ -72,7 +71,7 @@ export async function executeIdempotentTransaction<T extends TransactionResult>(
     try {
       const result = await operation()
       try {
-        await redis.set(resultKey, JSON.stringify({ fingerprint, result } satisfies StoredResult), 'EX', RESULT_TTL_SECONDS)
+        await redis.set(resultKey, JSON.stringify({ fingerprint, result } satisfies StoredResult<T>), 'EX', RESULT_TTL_SECONDS)
       } catch (error) {
         console.error('[transaction] idempotency result cache failed after commit', error instanceof Error ? error.message : 'unknown error')
       }
