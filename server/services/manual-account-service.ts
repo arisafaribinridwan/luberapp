@@ -11,6 +11,7 @@ import {
 
 const baseSchema = z.object({
   name: z.string().trim().min(2, 'Nama rekening wajib diisi').max(120),
+  provider: z.string().trim().min(2, 'Bank/provider wajib diisi').max(120),
   accountNumber: z.string().trim().min(1, 'Nomor rekening wajib diisi').max(80),
   holderName: z.string().trim().min(2, 'Pemilik rekening wajib diisi').max(120),
   status: z.enum(MANUAL_ACCOUNT_STATUSES).optional()

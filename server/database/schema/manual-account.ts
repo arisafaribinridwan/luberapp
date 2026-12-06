@@ -8,6 +8,7 @@ export const manualAccount = sqliteTable(
   {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
+    provider: text('provider').default('').notNull(),
     accountNumber: text('account_number').notNull(),
     holderName: text('holder_name').notNull(),
     status: text('status').$type<ManualAccountStatus>().default('ACTIVE').notNull(),

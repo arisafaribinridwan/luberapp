@@ -39,8 +39,9 @@ export default defineEventHandler(async (event) => {
   await requireRole(event, 'admin')
   const query = getQuery(event)
   const eventType = queryString(query.eventType)
+  const eventTypes = eventType?.split(',').filter(Boolean)
 
-  if (eventType && !AUDIT_EVENT_TYPES.includes(eventType as AuditEventType)) {
+  if (eventTypes?.some(type => !AUDIT_EVENT_TYPES.includes(type as AuditEventType))) {
     throw createError({ statusCode: 400, statusMessage: 'eventType tidak dikenal' })
   }
 
@@ -52,9 +53,10 @@ export default defineEventHandler(async (event) => {
   return listAuditLogs({
     from: parseDate(query.from, 'from'),
     to: parseDate(query.to, 'to', true),
-    eventType: eventType as AuditEventType | undefined,
+    eventType: eventTypes?.length === 1 ? eventTypes[0] as AuditEventType : undefined,
+    eventTypes: eventTypes?.length && eventTypes.length > 1 ? eventTypes as AuditEventType[] : undefined,
     actorId,
     page: parsePositiveInt(query.page, 1, 'page', 10_000),
-    limit: parsePositiveInt(query.limit, 50, 'limit', 100)
+    limit: parsePositiveInt(query.limit, 20, 'limit', 100)
   })
 })

@@ -3,6 +3,7 @@ export type ManualAccountStatus = 'ACTIVE' | 'INACTIVE'
 export type ManualAccountDto = {
   id: string
   name: string
+  provider: string
   accountNumber: string | null
   holderName: string
   status: ManualAccountStatus

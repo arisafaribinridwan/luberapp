@@ -18,5 +18,5 @@ export default defineEventHandler(async (event) => {
   }
   setHeader(event, 'Cache-Control', 'private, no-store')
   const result = await listManualAccounts(parsed.data)
-  return { ...result, items: result.items.map(({ id, name, accountNumber, holderName, status, createdAt, updatedAt }) => ({ id, name, accountNumber, holderName, status, createdAt, updatedAt })) }
+  return { ...result, items: result.items.map(({ id, name, provider, accountNumber, holderName, status, createdAt, updatedAt }) => ({ id, name, provider, accountNumber, holderName, status, createdAt, updatedAt })) }
 })

@@ -30,7 +30,7 @@ const deleteTarget = shallowRef<ManualAccountDto | null>(null)
 const actionDrawerOpen = shallowRef(false)
 const formOpen = shallowRef(false)
 const editing = shallowRef<ManualAccountDto | null>(null)
-const form = reactive({ name: '', holderName: '', accountNumber: '' })
+const form = reactive({ name: '', provider: '', holderName: '', accountNumber: '' })
 
 const filters = [
   { key: 'ALL' as const, label: 'Semua' },
@@ -73,13 +73,13 @@ function setFilter(next: 'ALL' | ManualAccountStatus) {
 }
 function openCreate() {
   editing.value = null
-  Object.assign(form, { name: '', holderName: '', accountNumber: '' })
+  Object.assign(form, { name: '', provider: '', holderName: '', accountNumber: '' })
   formError.value = ''
   formOpen.value = true
 }
 function openEdit(account: ManualAccountDto) {
   editing.value = account
-  Object.assign(form, { name: account.name, holderName: account.holderName, accountNumber: account.accountNumber ?? '' })
+  Object.assign(form, { name: account.name, provider: account.provider, holderName: account.holderName, accountNumber: account.accountNumber ?? '' })
   formError.value = ''
   actionDrawerOpen.value = false
   formOpen.value = true
@@ -112,7 +112,7 @@ async function saveAccount() {
   }
   saving.value = true
   try {
-    const body = { name: form.name, holderName: form.holderName, accountNumber: form.accountNumber }
+    const body = { name: form.name, provider: form.provider, holderName: form.holderName, accountNumber: form.accountNumber }
     await $fetch(editing.value ? `/api/admin/manual-accounts/${encodeURIComponent(editing.value.id)}` : '/api/admin/manual-accounts', {
       method: editing.value ? 'PATCH' : 'POST',
       body
@@ -285,7 +285,7 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
               </UBadge>
             </div>
             <p class="mt-1 truncate text-xs text-slate-500">
-              {{ account.id }} · {{ account.holderName }}
+              {{ account.provider }} - {{ account.holderName }}
             </p>
             <p class="truncate text-xs text-slate-500">
               {{ account.accountNumber || 'Nomor rekening belum diisi' }}
@@ -452,6 +452,16 @@ const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map(part
             <UInput
               v-model="form.holderName"
               placeholder="Bendahara"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            label="Bank/provider"
+            required
+          >
+            <UInput
+              v-model="form.provider"
+              placeholder="BCA"
               class="w-full"
             />
           </UFormField>

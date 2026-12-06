@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive } from 'vue'
+import { reactive } from 'vue'
 
 const eventOptions = [
   { value: '', label: 'Semua kejadian' },
@@ -18,14 +18,15 @@ const eventOptions = [
 const filters = reactive({
   from: '',
   to: '',
-  eventType: '',
+  eventType: [] as string[],
   actorId: ''
 })
 const page = shallowRef(1)
+const limit = shallowRef(20)
 const { result, pending, errorMessage, fetchLogs } = useAuditLogs()
 
 function query() {
-  return { ...filters, page: page.value, limit: 50 }
+  return { ...filters, eventType: filters.eventType.length ? filters.eventType.join(',') : undefined, page: page.value, limit: limit.value }
 }
 
 async function applyFilters() {
@@ -42,12 +43,11 @@ async function goToPage(nextPage: number) {
 function resetFilters() {
   filters.from = ''
   filters.to = ''
-  filters.eventType = ''
+  filters.eventType = []
   filters.actorId = ''
   applyFilters()
 }
 
-onMounted(() => fetchLogs(query()))
 useSeoMeta({ title: 'Log Aktivitas | Luber' })
 
 definePageMeta({
@@ -70,7 +70,7 @@ definePageMeta({
         class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
         @submit.prevent="applyFilters"
       >
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-3">
           <label class="text-xs font-semibold text-[#0C2541]">
             Dari tanggal
             <input
@@ -91,6 +91,8 @@ definePageMeta({
             Jenis kejadian
             <select
               v-model="filters.eventType"
+              multiple
+              size="4"
               class="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-normal text-slate-700 focus-visible:border-[#2A41CB] focus-visible:outline-2 focus-visible:outline-[#2A41CB]"
             >
               <option
@@ -102,13 +104,12 @@ definePageMeta({
               </option>
             </select>
           </label>
-          <label class="text-xs font-semibold text-[#0C2541]">
-            ID pelaku
+          <label class="text-xs font-semibold text-[#0C2541]">Actor
             <input
               v-model="filters.actorId"
               type="text"
-              placeholder="Opsional"
-              class="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-normal text-slate-700 placeholder:text-slate-400 focus-visible:border-[#2A41CB] focus-visible:outline-2 focus-visible:outline-[#2A41CB]"
+              placeholder="ID actor (opsional)"
+              class="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 font-normal text-slate-700"
             >
           </label>
         </div>
@@ -127,6 +128,13 @@ definePageMeta({
           >
             Reset
           </button>
+          <label class="self-center text-xs text-slate-500">Per halaman
+            <select
+              v-model.number="limit"
+              class="ml-1 rounded border border-slate-200 px-2 py-1"
+              @change="applyFilters"
+            ><option :value="20">20</option><option :value="50">50</option><option :value="100">100</option></select>
+          </label>
           <span class="self-center text-xs text-slate-500">{{ result.total }} log</span>
         </div>
       </form>

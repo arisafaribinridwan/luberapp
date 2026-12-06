@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, lte } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, lte } from 'drizzle-orm'
 import { db } from '../database'
 import { auditLog, user, type AuditEventType } from '../database/schema'
 
@@ -6,6 +6,7 @@ export type AuditLogFilters = {
   from?: Date
   to?: Date
   eventType?: AuditEventType
+  eventTypes?: AuditEventType[]
   actorId?: string
   page: number
   limit: number
@@ -30,6 +31,7 @@ export async function listAuditLogs(filters: AuditLogFilters) {
   if (filters.from) conditions.push(gte(auditLog.createdAt, filters.from))
   if (filters.to) conditions.push(lte(auditLog.createdAt, filters.to))
   if (filters.eventType) conditions.push(eq(auditLog.eventType, filters.eventType))
+  if (filters.eventTypes?.length) conditions.push(inArray(auditLog.eventType, filters.eventTypes))
   if (filters.actorId) conditions.push(eq(auditLog.actorId, filters.actorId))
 
   const where = conditions.length > 0 ? and(...conditions) : undefined

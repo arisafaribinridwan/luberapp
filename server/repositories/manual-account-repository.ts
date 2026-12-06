@@ -15,7 +15,7 @@ export async function listManualAccounts({ q, status, page, limit }: ManualAccou
   const conditions = []
   if (q) {
     const pattern = `%${escapeLike(q)}%`
-    conditions.push(sql`(${manualAccount.id} LIKE ${pattern} ESCAPE '\\' OR ${manualAccount.name} LIKE ${pattern} ESCAPE '\\' OR ${manualAccount.holderName} LIKE ${pattern} ESCAPE '\\')`)
+    conditions.push(sql`(${manualAccount.id} LIKE ${pattern} ESCAPE '\\' OR ${manualAccount.name} LIKE ${pattern} ESCAPE '\\' OR ${manualAccount.provider} LIKE ${pattern} ESCAPE '\\' OR ${manualAccount.holderName} LIKE ${pattern} ESCAPE '\\')`)
   }
   if (status) conditions.push(eq(manualAccount.status, status))
   const where = conditions.length ? and(...conditions) : undefined
@@ -47,6 +47,7 @@ export async function findManualAccountIdsByPrefix(prefix: string) {
 export async function insertManualAccount(input: {
   id: string
   name: string
+  provider: string
   accountNumber: string
   holderName: string
   createdById: string
@@ -57,6 +58,7 @@ export async function insertManualAccount(input: {
 
 export async function updateManualAccount(id: string, input: {
   name?: string
+  provider?: string
   accountNumber?: string
   holderName?: string
   status?: ManualAccountStatus
