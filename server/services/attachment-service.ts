@@ -2,15 +2,10 @@ import { createError } from 'h3'
 import { isAttachmentMimeType, MAX_ATTACHMENT_SIZE, validateAttachment, type ValidatedFile } from '../utils/file-validation'
 import { TransactionSaveAndCleanupError } from '../utils/attachment-errors'
 
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive'
-const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
-const DRIVE_API_URL = 'https://www.googleapis.com/drive/v3/files'
-const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files'
-
-interface DriveConfig {
-  serviceAccountEmail: string
-  privateKey: string
+interface GasConfig {
+  webAppUrl: string
   folderId: string
+  webAppToken: string
 }
 
 interface Base64AttachmentInput {
@@ -38,8 +33,6 @@ let cleanupFailureRecorder: CleanupFailureRecorder = async (driveFileId) => {
     const { enqueueAttachmentCleanup } = await import('../repositories/attachment-cleanup-repository')
     await enqueueAttachmentCleanup(driveFileId)
   } catch (error) {
-    // The original failure remains the source of truth. Keep a safe operational record
-    // when the primary database is unavailable; never log credentials or file content.
     console.error('[attachment] cleanup job could not be persisted', { driveFileId, error: (error instanceof Error) ? error.message : 'unknown error' })
   }
 }
@@ -48,29 +41,8 @@ export function setCleanupFailureRecorder(recorder: CleanupFailureRecorder): voi
   cleanupFailureRecorder = recorder
 }
 
-interface DriveFileResponse {
-  id?: string
-}
-
-interface DriveMetadataResponse {
-  name?: string
-  mimeType?: string
-  size?: string
-}
-
-interface GoogleTokenResponse {
-  access_token?: string
-}
-
 function serviceError(statusCode: number, code: string, message: string): never {
   throw createError({ statusCode, statusMessage: message, data: { code } })
-}
-
-function base64UrlEncode(value: string | Uint8Array): string {
-  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
 function base64Decode(value: string): Uint8Array {
@@ -87,23 +59,17 @@ function base64Decode(value: string): Uint8Array {
   }
 }
 
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const copy = new Uint8Array(bytes.byteLength)
-  copy.set(bytes)
-  return copy.buffer
-}
-
-function getDriveConfig(): DriveConfig {
+function getGasConfig(): GasConfig {
   const config = useRuntimeConfig().googleDrive
-  const serviceAccountEmail = String(config.serviceAccountEmail || '').trim()
-  const privateKey = String(config.privateKey || '').trim()
+  const webAppUrl = String(config.webAppUrl || '').trim()
   const folderId = String(config.folderId || '').trim()
+  const webAppToken = String(config.webAppToken || '').trim()
 
-  if (!serviceAccountEmail || !privateKey || !folderId) {
+  if (!webAppUrl || !folderId || !webAppToken) {
     serviceError(503, 'DRIVE_NOT_CONFIGURED', 'Penyimpanan bukti transaksi belum dikonfigurasi')
   }
 
-  return { serviceAccountEmail, privateKey, folderId }
+  return { webAppUrl, folderId, webAppToken }
 }
 
 async function normalizeAttachment(input: AttachmentInput): Promise<ValidatedFile> {
@@ -119,83 +85,59 @@ async function normalizeAttachment(input: AttachmentInput): Promise<ValidatedFil
   })
 }
 
-function pemToBytes(privateKey: string): Uint8Array {
-  const normalized = privateKey.replace(/\\n/g, '\n').replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '')
-  return base64Decode(normalized)
-}
-
-async function createAccessToken(config: DriveConfig): Promise<string> {
-  const now = Math.floor(Date.now() / 1000)
-  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
-  const claim = base64UrlEncode(JSON.stringify({
-    iss: config.serviceAccountEmail,
-    scope: DRIVE_SCOPE,
-    aud: GOOGLE_TOKEN_URL,
-    iat: now,
-    exp: now + 3600
-  }))
-  const unsignedToken = `${header}.${claim}`
-
-  let key: CryptoKey
-  try {
-    key = await crypto.subtle.importKey(
-      'pkcs8',
-      toArrayBuffer(pemToBytes(config.privateKey)),
-      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-      false,
-      ['sign']
-    )
-  } catch {
-    serviceError(503, 'DRIVE_AUTH_FAILED', 'Kredensial Google Drive tidak valid')
+async function uploadToDrive(config: GasConfig, file: ValidatedFile): Promise<string> {
+  let binary = ''
+  for (let i = 0; i < file.bytes.length; i++) {
+    const byte = file.bytes[i]
+    if (byte !== undefined) binary += String.fromCharCode(byte)
   }
+  const fileBase64 = btoa(binary)
 
-  let signature: ArrayBuffer
-  try {
-    signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsignedToken))
-  } catch {
-    serviceError(503, 'DRIVE_AUTH_FAILED', 'Kredensial Google Drive tidak valid')
-  }
-
-  const response = await fetch(GOOGLE_TOKEN_URL, {
+  const response = await fetch(config.webAppUrl, {
     method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${unsignedToken}.${base64UrlEncode(new Uint8Array(signature))}`
-    })
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'upload',
+      fileName: file.name,
+      mimeType: file.mimeType,
+      fileBase64,
+      token: config.webAppToken
+    }),
+    redirect: 'follow'
   }).catch(() => undefined)
 
-  if (!response?.ok) serviceError(503, 'DRIVE_AUTH_FAILED', 'Autentikasi Google Drive gagal')
-  const payload = await response.json().catch(() => undefined) as GoogleTokenResponse | undefined
-  if (!payload?.access_token) serviceError(503, 'DRIVE_AUTH_FAILED', 'Autentikasi Google Drive gagal')
-  return payload.access_token
-}
+  if (!response?.ok) {
+    serviceError(502, 'DRIVE_UPLOAD_FAILED', 'Upload bukti transaksi ke Google Apps Script gagal')
+  }
 
-async function uploadToDrive(token: string, config: DriveConfig, file: ValidatedFile): Promise<string> {
-  const metadata = new Blob([JSON.stringify({ name: file.name, parents: [config.folderId] })], { type: 'application/json' })
-  const form = new FormData()
-  form.append('metadata', metadata)
-  form.append('file', new Blob([toArrayBuffer(file.bytes)], { type: file.mimeType }), file.name)
+  const payload = await response.json().catch(() => undefined) as { success?: boolean, id?: string, error?: string } | undefined
+  if (!payload?.success || !payload?.id) {
+    console.error('[attachment] GAS Upload Rejected:', payload?.error)
+    serviceError(502, 'DRIVE_UPLOAD_FAILED', `Gagal menyimpan file ke Google Drive: ${payload?.error || 'Unknown Error'}`)
+  }
 
-  const response = await fetch(`${DRIVE_UPLOAD_URL}?uploadType=multipart&fields=id`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: form
-  }).catch(() => undefined)
-
-  if (!response?.ok) serviceError(502, 'DRIVE_UPLOAD_FAILED', 'Upload bukti transaksi ke Google Drive gagal')
-  const payload = await response.json().catch(() => undefined) as DriveFileResponse | undefined
-  if (!payload?.id) serviceError(502, 'DRIVE_UPLOAD_FAILED', 'Google Drive tidak mengembalikan ID file')
   return payload.id
 }
 
-async function deleteFromDrive(token: string, driveId: string): Promise<void> {
-  const response = await fetch(`${DRIVE_API_URL}/${encodeURIComponent(driveId)}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${token}` }
+async function deleteFromDrive(config: GasConfig, driveId: string): Promise<void> {
+  const response = await fetch(config.webAppUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'delete',
+      driveId,
+      token: config.webAppToken
+    }),
+    redirect: 'follow'
   }).catch(() => undefined)
 
-  if (!response?.ok && response?.status !== 404) {
+  if (!response?.ok) {
+    serviceError(502, 'DRIVE_CLEANUP_FAILED', 'File bukti transaksi gagal dibersihkan')
+  }
+
+  const payload = await response.json().catch(() => undefined) as { success?: boolean, error?: string } | undefined
+  if (!payload?.success) {
+    console.error('[attachment] GAS cleanup rejected:', payload?.error)
     serviceError(502, 'DRIVE_CLEANUP_FAILED', 'File bukti transaksi gagal dibersihkan')
   }
 }
@@ -227,56 +169,73 @@ export async function persistWithAttachment<T>(
 }
 
 export async function downloadAttachment(driveId: string): Promise<DownloadedAttachment> {
-  const config = getDriveConfig()
-  const token = await createAccessToken(config)
-  const encodedId = encodeURIComponent(driveId)
-  const metadataResponse = await fetch(`${DRIVE_API_URL}/${encodedId}?fields=name,mimeType,size`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }).catch(() => undefined)
+  const config = getGasConfig()
+  const url = `${config.webAppUrl}?action=download&driveId=${encodeURIComponent(driveId)}&token=${encodeURIComponent(config.webAppToken)}`
 
-  if (!metadataResponse?.ok) {
-    if (metadataResponse?.status === 404) serviceError(404, 'ATTACHMENT_NOT_FOUND', 'Bukti transaksi tidak ditemukan')
-    serviceError(502, 'DRIVE_READ_FAILED', 'Bukti transaksi tidak dapat dibaca')
+  const response = await fetch(url, { redirect: 'follow' }).catch(() => undefined)
+  if (!response?.ok) {
+    serviceError(502, 'DRIVE_READ_FAILED', 'Bukti transaksi tidak dapat dibaca dari Google Drive')
   }
 
-  const metadata = await metadataResponse.json().catch(() => undefined) as DriveMetadataResponse | undefined
-  const mimeType = metadata?.mimeType || ''
-  const size = metadata?.size ? Number(metadata.size) : undefined
-  if (!metadata?.name || !isAttachmentMimeType(mimeType) || size === undefined || !Number.isSafeInteger(size) || size < 0 || size > MAX_ATTACHMENT_SIZE) {
+  const payload = await response.json().catch(() => undefined) as {
+    success?: boolean
+    name?: string
+    mimeType?: string
+    size?: number
+    fileBase64?: string
+    error?: string
+  } | undefined
+
+  if (!payload?.success || !payload?.fileBase64) {
+    if (payload?.error?.toLowerCase().includes('not found')) serviceError(404, 'ATTACHMENT_NOT_FOUND', 'Bukti transaksi tidak ditemukan')
+    serviceError(502, 'DRIVE_READ_FAILED', 'Metadata atau konten bukti transaksi tidak valid')
+  }
+
+  const mimeType = payload.mimeType || ''
+  const size = Number(payload.size || 0)
+
+  if (!payload.name || !isAttachmentMimeType(mimeType) || size <= 0 || size > MAX_ATTACHMENT_SIZE) {
     serviceError(502, 'DRIVE_READ_FAILED', 'Metadata bukti transaksi tidak valid')
   }
 
-  const mediaResponse = await fetch(`${DRIVE_API_URL}/${encodedId}?alt=media`, {
-    headers: { Authorization: `Bearer ${token}` }
-  }).catch(() => undefined)
-  if (!mediaResponse?.ok || !mediaResponse.body) {
-    if (mediaResponse?.status === 404) serviceError(404, 'ATTACHMENT_NOT_FOUND', 'Bukti transaksi tidak ditemukan')
-    serviceError(502, 'DRIVE_READ_FAILED', 'Bukti transaksi tidak dapat diunduh')
+  const bytes = base64Decode(payload.fileBase64)
+  if (bytes.byteLength !== size) {
+    serviceError(502, 'DRIVE_READ_FAILED', 'Ukuran konten bukti transaksi tidak sesuai metadata')
   }
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(bytes)
+      controller.close()
+    }
+  })
 
-  return { body: mediaResponse.body, fileName: metadata.name, mimeType, size }
+  return {
+    body: stream,
+    fileName: payload.name,
+    mimeType,
+    size
+  }
 }
 
 export async function uploadAttachment(input: AttachmentInput): Promise<AttachmentUploadResult> {
   const file = await normalizeAttachment(input)
-  const config = getDriveConfig()
-  const token = await createAccessToken(config)
+  const config = getGasConfig()
   let driveId: string | undefined
 
   try {
-    driveId = await uploadToDrive(token, config, file)
+    driveId = await uploadToDrive(config, file)
     return {
       attachmentDriveId: driveId,
       attachmentUrl: `/api/attachments/${encodeURIComponent(driveId)}`
     }
   } catch (error) {
-    if (driveId) await deleteFromDrive(token, driveId)
+    if (driveId) await deleteFromDrive(config, driveId)
     throw error
   }
 }
+
 export async function cleanupAttachment(driveId: string): Promise<void> {
   if (!driveId.trim()) return
-  const config = getDriveConfig()
-  const token = await createAccessToken(config)
-  await deleteFromDrive(token, driveId)
+  const config = getGasConfig()
+  await deleteFromDrive(config, driveId)
 }

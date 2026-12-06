@@ -26,6 +26,10 @@ DATABASE_URL=libsql://nama-db.turso.io DATABASE_AUTH_TOKEN=... pnpm db:seed
 
 `pnpm db:seed` aman dijalankan berulang kali. Rekening awal diidentifikasi oleh nama unik dan baris yang sudah ada tidak ditimpa.
 
+### Redis transaksi
+
+`NUXT_REDIS_URL` digunakan untuk rate limit dan cache idempotensi cepat. Reservasi idempotensi yang menjadi sumber kebenaran tetap disimpan atomik di SQLite/Turso, sehingga transaksi tetap dapat diproses saat Redis sedang mati atau belum tersedia. Pada deployment production, tetap sediakan Redis yang persisten agar rate limit dan respons duplikat lintas instance konsisten.
+
 Admin dapat membaca audit log melalui `GET /api/admin/audit-logs`. Endpoint ini hanya menerima session dengan role `admin`, mendukung filter `from`, `to`, `eventType`, `actorId`, `page`, dan `limit`, serta tidak menyediakan operasi edit atau hapus.
 
 ## Verifikasi
@@ -38,13 +42,13 @@ pnpm typecheck
 
 Untuk menjalankan hasil build dalam mode production, sediakan `NUXT_BETTER_AUTH_SECRET` minimal 32 karakter, `NUXT_PUBLIC_SITE_URL`, dan database yang sudah dimigrasi sebelum `pnpm preview`. Simpan secret di environment lokal atau platform deployment, bukan di repository.
 
-### Credential Google Drive
+### Google Apps Script attachment storage
 
-Credential Google Drive hanya didefinisikan melalui `NUXT_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL`, `NUXT_GOOGLE_DRIVE_PRIVATE_KEY`, dan `NUXT_GOOGLE_DRIVE_FOLDER_ID`. Nuxt menyimpan nilai tersebut pada `runtimeConfig` server-only; jangan menaruhnya di `runtimeConfig.public`, `app.config.ts`, kode client, atau repository. Gunakan environment variables pada host deployment agar credential dapat diganti tanpa rebuild image.
+Lampiran disimpan melalui Google Apps Script Web App. Konfigurasikan `NUXT_GOOGLE_DRIVE_WEB_APP_URL`, `NUXT_GOOGLE_DRIVE_FOLDER_ID`, dan `NUXT_GOOGLE_DRIVE_WEB_APP_TOKEN`. Folder ID dan token juga disimpan sebagai Script Properties `DRIVE_FOLDER_ID` dan `WEB_APP_TOKEN`; Apps Script tidak mempercayai folder ID dari request.
 
 Alur transaksi harus memakai `persistWithAttachment`: file diunggah terlebih dahulu, transaksi disimpan setelah upload berhasil, lalu file dibersihkan bila penyimpanan transaksi gagal. Jangan memanggil `uploadAttachment` lalu menyimpan transaksi secara terpisah tanpa cleanup karena dapat meninggalkan file yatim.
 
-File `.env` lokal harus tetap di luar Git dan memiliki permission terbatas (`chmod 600 .env`). Jika private key pernah masuk Git, log CI, atau chat, revoke key tersebut di Google Cloud lalu buat key baru.
+File `.env` lokal harus tetap di luar Git dan memiliki permission terbatas (`chmod 600 .env`).
 
 ## Rencana implementasi
 

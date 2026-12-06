@@ -49,7 +49,7 @@ Admin dapat memfilter berdasarkan rentang tanggal, jenis kejadian, atau pelaku. 
 * **Total Modal Hibah (`3-1001`)**: $\sum \text{Kredit}(3-1001) - \sum \text{Debit}(3-1001)$
 
 
-2. **Live Feed Transaksi**: Menampilkan urutan transaksi terbaru beserta tombol pratinjau bukti transaksi di Google Drive.
+2. **Live Feed Transaksi**: Menampilkan urutan transaksi terbaru beserta tombol pratinjau bukti transaksi.
 3. **Kartu Status Pemulihan Kas**:
 * Menampilkan defisit kas awal, jumlah hibah yang sudah dialokasikan untuk menutup defisit, sisa defisit, dan sisa hibah/modal.
 * Status berubah menjadi **Defisit Tertutup** hanya jika defisit tersisa bernilai nol.
@@ -82,9 +82,9 @@ Admin dapat memfilter berdasarkan rentang tanggal, jenis kejadian, atau pelaku. 
 * Saat pengurus/admin meng-input nominal (misal: `500000`), input field menampilkan format terstruktur `500.000` secara *real-time*.
 
 
-4. **Mandatory Google Drive Upload**:
+4. **Mandatory Google Apps Script Upload**:
 * Server Route Nuxt (`/api/admin/transactions`) menerima berkas struk/transfer via Multipart Form Data / Base64.
-* Berkas diunggah ke Google Drive Folder via Drive API Service Account.
+* Berkas diunggah ke folder Google Drive melalui Google Apps Script Web App.
 * Transaksi dibatalkan secara otomatis oleh Zod schema jika lampiran berkas tidak disertakan.
 
 5. **Manual Account Selection**:

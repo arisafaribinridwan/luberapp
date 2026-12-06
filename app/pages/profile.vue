@@ -18,7 +18,9 @@ definePageMeta({
   <div>
     <div class="px-5 py-6">
       <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-        <AuthTwoFactorSetup />
+        <p class="text-sm text-slate-600">
+          Pengaturan autentikasi dua faktor belum tersedia.
+        </p>
       </div>
     </div>
   </div>

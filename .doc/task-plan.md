@@ -15,7 +15,7 @@
 
 ## Tujuan
 
-Membangun Luber sebagai aplikasi pencatatan keuangan komunitas yang seluruh fiturnya memerlukan session valid, menggunakan role `member`, `pengurus`, dan `admin`, menyediakan dashboard keuangan read-only, pencatatan transaksi berpasangan, pemulihan defisit kas, transfer antar rekening pusat, audit log append-only, PWA mobile-first, serta integrasi Google Drive untuk bukti transaksi.
+Membangun Luber sebagai aplikasi pencatatan keuangan komunitas yang seluruh fiturnya memerlukan session valid, menggunakan role `member`, `pengurus`, dan `admin`, menyediakan dashboard keuangan read-only, pencatatan transaksi berpasangan, pemulihan defisit kas, transfer antar rekening pusat, audit log append-only, PWA mobile-first, serta integrasi Google Apps Script untuk bukti transaksi.
 
 Kondisi kode saat ini masih berupa starter Nuxt UI dengan konfigurasi Better Auth dasar. Karena itu, pekerjaan dimulai dari audit baseline dan fondasi auth/database sebelum fitur keuangan dibuat.
 
@@ -284,16 +284,16 @@ Audit baseline dan kontrak aplikasi
 
 **Estimated scope:** Medium (3-5 files)
 
-### Task 10: Integrasi Google Drive untuk bukti transaksi
+### Task 10: Integrasi Google Apps Script untuk bukti transaksi
 
-**Description:** Buat service upload Google Drive dengan validasi file, environment configuration, link view, cleanup bila commit gagal, dan error HTTP terstruktur. Upload harus menjadi prasyarat penyimpanan transaksi.
+**Description:** Buat service upload melalui Google Apps Script Web App dengan validasi file, environment configuration, link view, cleanup bila commit gagal, dan error HTTP terstruktur. Upload harus menjadi prasyarat penyimpanan transaksi.
 
 **Acceptance criteria:**
 
 - [x] File diterima melalui Blob/multipart atau Base64 sesuai kontrak API dan diunggah ke folder yang dikonfigurasi.
 - [x] `attachmentUrl` dan `attachmentDriveId` hanya dikembalikan setelah upload berhasil.
 - [x] File kosong, nama kosong, tipe/ukuran tidak valid, isi file tidak sesuai magic bytes, atau kredensial gagal ditolak.
-- [x] Secret Google Drive tidak pernah masuk response, log audit, atau source control.
+- [x] Token Google Apps Script tidak pernah masuk response, log audit, atau source control.
 - [x] File Google Drive tetap private dan hanya dapat diakses melalui endpoint terautentikasi.
 - [x] Kegagalan persistensi mencoba menghapus file; kegagalan cleanup dicatat sebagai pekerjaan retry durable.
 - [x] Error cleanup internal mempertahankan error persistensi asli dan tidak membocorkan detail internal ke client.
@@ -574,9 +574,9 @@ Audit baseline dan kontrak aplikasi
 
 **Estimated scope:** Medium (3-5 files)
 
-### Task 21: Deployment Cloudflare Pages, Turso, Google Drive, dan recovery
+### Task 21: Deployment Cloudflare Pages, Turso, Google Apps Script, dan recovery
 
-**Description:** Siapkan konfigurasi production, environment variables, migration Turso, Google Drive service account, PWA HTTPS, backup/restore, seed, dan smoke test deployment.
+**Description:** Siapkan konfigurasi production, environment variables, migration Turso, Google Apps Script Web App, PWA HTTPS, backup/restore, seed, dan smoke test deployment.
 
 **Acceptance criteria:**
 
@@ -619,7 +619,7 @@ Audit baseline dan kontrak aplikasi
 | Starter saat ini belum memiliki domain aplikasi | Tinggi | Selesaikan audit baseline dan kerjakan dependency dari auth/schema sebelum fitur UI. |
 | Perbedaan konfigurasi Better Auth guide dan dependency aktual | Tinggi | Jadikan guide proyek sebagai acuan, verifikasi versi paket, dan uji auth sebelum schema domain. |
 | Saldo rekening fisik dihitung dari metadata transaksi | Tinggi | Tetapkan satu fungsi perhitungan saldo dan transaksi database atomik; tambahkan test saldo transfer. |
-| Upload Google Drive gagal di tengah mutasi | Tinggi | Upload sebelum commit dan cleanup file bila commit gagal; jangan menyimpan jurnal tanpa attachment valid. |
+| Upload melalui Google Apps Script gagal di tengah mutasi | Tinggi | Upload sebelum commit dan cleanup file bila commit gagal; jangan menyimpan jurnal tanpa attachment valid. |
 | Double submit transfer/transaksi | Tinggi | Idempotency key/ID transaksi unik dan disable submit selama request. |
 | Session offline atau service worker menyajikan data basi | Tinggi | Cache hanya shell/asset aman; semua API session dan mutation network-only. |
 | Hibah menutup defisit lebih besar dari saldo tersedia | Tinggi | Validasi server berdasarkan saldo hibah dan defisit tersisa dalam transaksi atomik. |
@@ -632,7 +632,7 @@ Audit baseline dan kontrak aplikasi
 - [x] Akun hanya dibuat admin; admin menetapkan role saat membuat akun, dengan default `member`.
 - [ ] Apakah pengurus boleh mencatat seluruh transaksi operasional atau harus dibatasi berdasarkan tipe transaksi tertentu?
 - [ ] Apakah nomor rekening lengkap boleh ditampilkan kepada member, atau harus disamarkan pada dashboard/feed?
-- [ ] Apakah batas ukuran dan tipe file bukti perlu ditetapkan sekarang untuk Google Drive?
+- [ ] Apakah batas ukuran dan tipe file bukti perlu ditetapkan sekarang untuk Google Apps Script?
 - [ ] Apakah saldo rekening manual akan selalu dihitung dari jurnal, atau perlu materialized balance setelah volume transaksi meningkat?
 - [ ] Apakah koreksi transaksi memerlukan field `reversalOfTransactionId` dan alasan koreksi wajib pada schema final?
 

@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const values = new Map<string, string>()
 const counts = new Map<string, number>()
+let redisUnavailable = false
 
 class FakeRedis {
   on() { return this }
 
-  async get(key: string) { return values.get(key) ?? null }
+  async get(key: string) {
+    if (redisUnavailable) throw new Error('connect ECONNREFUSED')
+    return values.get(key) ?? null
+  }
 
   async set(key: string, value: string, ...args: string[]) {
     if (args.includes('NX') && values.has(key)) {
@@ -35,6 +39,7 @@ describe('transaction Redis contract', () => {
   beforeEach(() => {
     values.clear()
     counts.clear()
+    redisUnavailable = false
     vi.stubGlobal('useRuntimeConfig', () => ({ redisUrl: 'redis://test' }))
   })
 
@@ -52,5 +57,24 @@ describe('transaction Redis contract', () => {
     const { enforceTransactionRateLimit } = await import('../server/services/transaction-redis-service')
     for (let index = 0; index < 10; index++) await enforceTransactionRateLimit('u-rate')
     await expect(enforceTransactionRateLimit('u-rate')).rejects.toMatchObject({ statusCode: 429 })
+  })
+
+  it('tetap menjalankan transaksi sekali saat Redis tidak tersedia', async () => {
+    redisUnavailable = true
+    const { executeIdempotentTransaction } = await import('../server/services/transaction-redis-service')
+    const operation = vi.fn(async () => 'saved')
+
+    await expect(executeIdempotentTransaction('u1', 'key-unavailable', 'fingerprint', operation)).resolves.toBe('saved')
+    expect(operation).toHaveBeenCalledTimes(1)
+  })
+
+  it('meneruskan kegagalan penyimpanan tanpa mengubahnya menjadi error Redis', async () => {
+    const { executeIdempotentTransaction } = await import('../server/services/transaction-redis-service')
+    const operation = vi.fn(async () => {
+      throw new Error('database insert failed')
+    })
+
+    await expect(executeIdempotentTransaction('u1', 'key-error', 'fingerprint', operation)).rejects.toThrow('database insert failed')
+    expect(operation).toHaveBeenCalledTimes(1)
   })
 })

@@ -9,7 +9,7 @@ Setiap transaksi yang membutuhkan bukti harus memiliki dua data yang konsisten:
 1. File bukti tersimpan di Google Drive.
 2. Record transaksi menyimpan attachmentDriveId dan attachmentUrl.
 
-File Google Drive tetap private. Browser tidak mengakses Google Drive secara langsung dan tidak pernah menerima credential service account.
+File Google Drive tetap private. Browser tidak mengakses Google Drive secara langsung dan tidak pernah menerima credential Apps Script.
 
 ## Komponen
 
@@ -18,7 +18,7 @@ server/utils/file-validation.ts
   Validasi nama, tipe, ukuran, dan isi file.
 
 server/services/attachment-service.ts
-  Upload, access token Google, download private, dan cleanup file.
+  Upload melalui endpoint Google Apps Script, download private, dan cleanup file.
 
 server/repositories/attachment-repository.ts
   Memastikan Drive file ID memang terdaftar pada transaksi.
@@ -45,10 +45,8 @@ sequenceDiagram
   R->>R: Validasi aturan bisnis transaksi
   R->>S: persistWithAttachment(file, persist)
   S->>S: Validasi file
-  S->>G: Minta OAuth access token
-  G-->>S: Access token
-  S->>G: Upload multipart ke folder private
-  G-->>S: attachmentDriveId
+  S->>G: Kirim file ke Apps Script Web App dengan token
+  G-->>S: attachmentDriveId dan attachmentUrl
   S-->>R: attachmentUrl + attachmentDriveId
   R->>D: Simpan record transaksi
   D-->>R: Commit berhasil
@@ -102,7 +100,7 @@ Validasi ini tidak menyimpan transaksi dan tidak memanggil Google Drive. Service
 
 ## Validasi file
 
-Validasi dilakukan sebelum credential Google Drive digunakan.
+Validasi dilakukan sebelum credential Google Apps Script digunakan.
 
 | Validasi | Aturan |
 | --- | --- |
@@ -118,53 +116,29 @@ Validasi berada di:
 server/utils/file-validation.ts
 ~~~
 
-## Autentikasi Google Drive
+## Autentikasi Google Apps Script
 
-Service menggunakan service account dan Google OAuth JWT flow:
+Service mengirim request HTTPS ke Google Apps Script Web App. Apps Script memvalidasi token bersama dari request terhadap Script Properties sebelum membuat, membaca, atau menghapus file pada folder Drive yang telah ditetapkan. Browser tidak pernah memanggil Web App secara langsung.
 
-1. Private key service account dipakai untuk menandatangani JWT RS256.
-2. JWT dikirim ke https://oauth2.googleapis.com/token.
-3. Google mengembalikan access token.
-4. Access token dipakai untuk upload, membaca metadata, mengambil file, dan menghapus file.
-
-Credential hanya dibaca dari server runtime config:
+Token hanya dibaca dari server runtime config:
 
 ~~~ts
-const config = useRuntimeConfig().googleDrive
+const config = useRuntimeConfig().googleAppsScript
 ~~~
 
-Credential tidak boleh diletakkan di:
-
-- runtimeConfig.public;
-- app.config.ts;
-- komponen Vue atau composable client;
-- response API;
-- audit log;
-- source control.
+Token tidak boleh diletakkan di `runtimeConfig.public`, komponen Vue, response API, audit log, atau source control.
 
 ## Environment configuration
 
 .env.example:
 
 ~~~env
-NUXT_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL=
-NUXT_GOOGLE_DRIVE_PRIVATE_KEY=
+NUXT_GOOGLE_DRIVE_WEB_APP_URL=
+NUXT_GOOGLE_DRIVE_WEB_APP_TOKEN=
 NUXT_GOOGLE_DRIVE_FOLDER_ID=
 ~~~
 
-nuxt.config.ts hanya menyediakan key private dengan default kosong:
-
-~~~ts
-runtimeConfig: {
-  googleDrive: {
-    serviceAccountEmail: '',
-    privateKey: '',
-    folderId: ''
-  }
-}
-~~~
-
-Nuxt 4 memetakan environment variable berawalan NUXT_ ke runtimeConfig saat runtime. Credential dapat diganti pada host deployment tanpa memasukkannya ke bundle client.
+`NUXT_GOOGLE_DRIVE_WEB_APP_URL` dan token dipakai server untuk request ke Apps Script. Folder ID menjadi konfigurasi server dan juga Script Property `DRIVE_FOLDER_ID`; Apps Script mengabaikan folder ID dari payload request. Token yang sama disimpan sebagai Script Property `WEB_APP_TOKEN`.
 
 File lokal harus memiliki permission terbatas:
 
@@ -172,7 +146,7 @@ File lokal harus memiliki permission terbatas:
 chmod 600 .env
 ~~~
 
-Jika private key pernah masuk Git, CI log, atau chat, revoke key lama di Google Cloud dan buat key baru.
+Jika token pernah masuk Git, CI log, atau chat, cabut token tersebut dari Script Properties dan buat token baru.
 
 ## Struktur file Google Drive
 
@@ -235,7 +209,7 @@ sequenceDiagram
 - File yang tidak terdaftar mengembalikan 404.
 - Metadata MIME type harus termasuk tipe attachment yang diizinkan.
 - Ukuran metadata maksimal 10 MiB.
-- Service account credential tidak pernah dikirim ke browser.
+- Token Apps Script tidak pernah dikirim ke browser.
 
 ### Response security headers
 
@@ -256,7 +230,7 @@ Cache-Control: no-store mencegah bukti transaksi disimpan sebagai cache browser 
 
 | Tahap gagal | Perilaku |
 | --- | --- |
-| Validasi file | Request ditolak, Google Drive tidak dipanggil |
+| Validasi file | Request ditolak, Google Apps Script tidak dipanggil |
 | Credential Google invalid | Upload gagal dengan error DRIVE_AUTH_FAILED |
 | Upload Google gagal | Callback penyimpanan tidak dijalankan |
 | Database insert gagal | cleanupAttachment menghapus file Drive |
@@ -342,7 +316,7 @@ Untuk production dengan kebutuhan recovery penuh, ATTACHMENT_CLEANUP_FAILED perl
 pnpm test
 ~~~
 
-Unit test menggunakan mock fetch, sehingga tidak mengunggah ke Google Drive sungguhan. Skenario yang diuji:
+Unit test menggunakan mock fetch, sehingga tidak mengunggah ke Google Apps Script sungguhan. Skenario yang diuji:
 
 - Upload berhasil.
 - File kosong ditolak.

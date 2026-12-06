@@ -18,9 +18,9 @@ export default defineNuxtConfig({
   runtimeConfig: {
     redisUrl: '',
     googleDrive: {
-      serviceAccountEmail: '',
-      privateKey: '',
-      folderId: ''
+      webAppUrl: '',
+      folderId: '',
+      webAppToken: ''
     }
   },
 

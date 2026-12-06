@@ -5,12 +5,12 @@ const shouldRun = process.env.RUN_GOOGLE_DRIVE_TEST === '1'
 const createdDriveIds: string[] = []
 
 if (shouldRun) {
-  const privateKey = process.env.NUXT_GOOGLE_DRIVE_PRIVATE_KEY || process.env.GOOGLE_PRIVATE_KEY || ''
-  const serviceAccountEmail = process.env.NUXT_GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL || process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || ''
+  const webAppUrl = process.env.NUXT_GOOGLE_DRIVE_WEB_APP_URL || process.env.GOOGLE_APPS_SCRIPT_WEB_APP_URL || ''
   const folderId = process.env.NUXT_GOOGLE_DRIVE_FOLDER_ID || process.env.GOOGLE_DRIVE_FOLDER_ID || ''
+  const webAppToken = process.env.NUXT_GOOGLE_DRIVE_WEB_APP_TOKEN || process.env.GOOGLE_APPS_SCRIPT_WEB_APP_TOKEN || ''
 
   globalThis.useRuntimeConfig = () => ({
-    googleDrive: { serviceAccountEmail, privateKey, folderId }
+    googleDrive: { webAppUrl, folderId, webAppToken }
   })
 }
 

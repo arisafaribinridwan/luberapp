@@ -8,7 +8,7 @@
 
 **Last Updated:** 20 November 2026
 
-**Stack Baseline:** Nuxt 4, Nuxt UI, TypeScript, Zod, Drizzle ORM, SQLite (Dev) / Turso LibSQL (Prod), Cloudflare Pages, Nuxt PWA (`@vite-pwa/nuxt`), `@nuxtjs/better-auth`, Google Drive API
+**Stack Baseline:** Nuxt 4, Nuxt UI, TypeScript, Zod, Drizzle ORM, SQLite (Dev) / Turso LibSQL (Prod), Cloudflare Pages, Nuxt PWA (`@vite-pwa/nuxt`), `@nuxtjs/better-auth`, Google Apps Script Web App
 
 **Constants & Types:** Semua enum menggunakan pola `as const` dan diimpor oleh schema serta validation untuk menjaga type safety.
 
@@ -20,7 +20,7 @@
 
 **Luber (Lunas Bersama)** adalah aplikasi pencatatan keuangan simpan pinjam berbasis web yang mengusung prinsip **ta'awun (saling tolong-menolong)** dan Murni tanpa riba. Aplikasi ini dirancang untuk komunitas atau organisasi non-profit yang membutuhkan platform pengelolaan keuangan transparan, akuntabel, dan bebas dari bunga, denda keterlambatan, pinalti, maupun biaya administrasi tersembunyi.
 
-Aplikasi dibangun dengan standar modern *Full-Stack SSR/Edge Application* menggunakan **Nuxt**, **Nuxt UI**, dan **Drizzle ORM** dengan dukungan basis data **Turso (SQLite)** di lingkungan produksi Cloudflare Pages, serta integrasi **Google Drive FOLDER** sebagai media penyimpanan bukti transaksi yang aman dan terpusat.
+Aplikasi dibangun dengan standar modern *Full-Stack SSR/Edge Application* menggunakan **Nuxt**, **Nuxt UI**, dan **Drizzle ORM** dengan dukungan basis data **Turso (SQLite)** di lingkungan produksi Cloudflare Pages, serta integrasi **Google Drive melalui Google Apps Script** sebagai media penyimpanan bukti transaksi yang aman dan terpusat.
 
 ---
 
@@ -81,7 +81,7 @@ Session dikelola oleh `@nuxtjs/better-auth` dan berakhir setelah **1 jam tanpa a
 | **ORM & Database Driver** | Drizzle ORM + `@libsql/client` (file-based SQLite) | Drizzle ORM + `@libsql/client` (Turso LibSQL Driver) |
 | **Database Engine** | SQLite Local File (`./sqlite.db`) | Turso SQLite Cloud (Edge Replicated) |
 | **Authentication** | `@nuxtjs/better-auth` (email/password), admin-only account creation, role-based access, idle timeout 1 jam | `@nuxtjs/better-auth` (email/password), admin-only account creation, role-based access, idle timeout 1 jam |
-| **Attachment Storage** | Google Drive API (Service Account / OAuth2) | Google Drive API (Service Account / OAuth2) |
+| **Attachment Storage** | Google Apps Script Web App | Google Apps Script Web App |
 
 ---
 
@@ -175,10 +175,10 @@ DATABASE_URL="file:./sqlite.db"
 TURSO_DATABASE_URL="libsql://luber-db-yourorg.turso.io"
 TURSO_AUTH_TOKEN="your-turso-auth-token"
 
-# Google Drive Storage Integration
-GOOGLE_SERVICE_ACCOUNT_EMAIL="luber-uploader@your-project.iam.gserviceaccount.com"
-GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
-GOOGLE_DRIVE_FOLDER_ID="1a2b3c4d5e6f7g8h9i0j"
+# Google Apps Script Storage Integration
+NUXT_GOOGLE_DRIVE_WEB_APP_URL="https://script.google.com/macros/s/your-deployment-id/exec"
+NUXT_GOOGLE_DRIVE_WEB_APP_TOKEN="your-shared-web-app-token"
+NUXT_GOOGLE_DRIVE_FOLDER_ID="1a2b3c4d5e6f7g8h9i0j"
 
 ```
 
