@@ -269,7 +269,7 @@ Audit baseline dan kontrak aplikasi
 **Acceptance criteria:**
 
 - [x] Hanya admin dapat mengelola rekening manual.
-- [ ] Rekening nonaktif tidak dapat dipilih untuk transaksi baru tetapi tetap tampil dalam riwayat lama; validasi pemilihan diterapkan bersama service transaksi pada Task 11.
+- [x] Rekening nonaktif tidak dapat dipilih untuk transaksi baru tetapi tetap tampil dalam riwayat lama; validasi pemilihan diterapkan bersama service transaksi pada Task 11.
 - [x] Penghapusan rekening yang memiliki riwayat ditolak.
 - [x] Setiap perubahan menghasilkan audit log dengan actor dan waktu.
 
@@ -503,10 +503,10 @@ Audit baseline dan kontrak aplikasi
 
 **Acceptance criteria:**
 
-- [ ] Hanya admin melihat menu dan halaman pengaturan rekening serta audit log.
-- [ ] Rekening dapat dibuat, diedit, dinonaktifkan, dan ditolak untuk delete jika memiliki riwayat.
+- [x] Hanya admin melihat menu dan halaman pengaturan rekening serta audit log.
+- [x] Rekening dapat dibuat, diedit, dinonaktifkan, dan ditolak untuk delete jika memiliki riwayat.
 - [ ] Audit log menampilkan waktu, event, actor, ringkasan, target, filter tanggal/event/actor, dan pagination.
-- [ ] Tidak ada kontrol edit/delete log.
+- [x] Tidak ada kontrol edit/delete log.
 
 **Verification:**
 
