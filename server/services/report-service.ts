@@ -18,5 +18,5 @@ export async function readTransactionFeed(filters: FeedFilters) {
 
 export async function readMemberMutation(memberRow: { id: string, name: string, status: 'ACTIVE' | 'INACTIVE' }, filters: FeedFilters) {
   const [balances, feed] = await Promise.all([getMemberBalances(memberRow.id), readTransactionFeed({ ...filters, memberId: memberRow.id })])
-  return { member: memberRow, ...balances, transactions: feed.items, page: feed.page, limit: feed.limit, total: feed.total, totalPages: feed.totalPages }
+  return { member: memberRow, netSavings: balances.totalSimpananBersih, remainingReceivable: balances.sisaPiutang, transactions: feed.items, page: feed.page, limit: feed.limit, total: feed.total, totalPages: feed.totalPages }
 }
